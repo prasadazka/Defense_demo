@@ -145,6 +145,24 @@ def find_target_cell(power: np.ndarray, detections: np.ndarray, doppler_axis: np
     return int(np.argmax(energy))
 
 
+def target_contrast_db(rd_power: np.ndarray, doppler_axis: np.ndarray, cell: int | None,
+                       notch_hz: float = 300.0) -> float:
+    """
+    How clearly range cell `cell` stands out, in dB: for every Doppler bin (outside the clutter
+    notch) its power is divided by the median power of that SAME bin over all range cells, and
+    the largest ratio is returned.
+
+    Why per Doppler bin: clutter residue and noise are spread over every range cell at a given
+    Doppler, while a real target sits in one or two cells. Used to decide whether a CFAR hit is
+    a real target - CFAR alone (pfa 1e-6 on ~900k cells) gives about one false cell per map.
+    """
+    if cell is None:
+        return 0.0
+    keep = np.abs(doppler_axis) >= notch_hz
+    p = rd_power[keep]
+    return float(10 * np.log10(np.max(p[:, cell] / np.median(p, axis=1))))
+
+
 # ----------------------------------------------------------------------------
 # 5. Micro-Doppler spectrogram
 # ----------------------------------------------------------------------------

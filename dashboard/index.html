@@ -87,10 +87,10 @@
   .scan:hover { filter: brightness(1.07); }
   .scan:disabled { opacity: .65; cursor: wait; }
 
-  .tally { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
-  .tally div { border: 1px solid var(--line); background: var(--panel-2); padding: 7px 4px; }
-  .tally b { display: block; font: 600 20px var(--mono); color: var(--title); }
-  .tally span { font: 600 9px var(--head); letter-spacing: .18em; color: var(--muted); text-transform: uppercase; }
+  .tally { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; text-align: center; }
+  .tally div { border: 1px solid var(--line); background: var(--panel-2); padding: 7px 2px; min-width: 0; }
+  .tally b { display: block; font: 600 17px var(--mono); color: var(--title); }
+  .tally span { font: 600 8.5px var(--head); letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
   .history { list-style: none; margin-top: 10px; display: grid; gap: 4px; max-height: 170px; overflow: auto; }
   .history li { display: grid; grid-template-columns: 18px 1fr auto; gap: 6px; font: 11px var(--mono); color: var(--muted); padding: 3px 4px; border-bottom: 1px dashed var(--line); }
   .history li .y { color: var(--ok); } .history li .x { color: var(--danger); } .history li .q { color: var(--accent); }
@@ -240,7 +240,8 @@
       <div class="tally">
         <div><b id="t-n">0</b><span>Scans</span></div>
         <div><b id="t-ok">0</b><span>Correct</span></div>
-        <div><b id="t-acc">—</b><span>Accuracy</span></div>
+        <div title="Correct answers out of the scans where the radar reported a target"><b id="t-acc">—</b><span>Accuracy</span></div>
+        <div title="Scans where the radar reported NO DETECTION"><b id="t-miss">0</b><span>Missed</span></div>
       </div>
       <ul class="history" id="history"></ul>
     </div>
@@ -316,7 +317,7 @@ const ICONS = {};
 document.querySelectorAll(".target").forEach(b => ICONS[b.dataset.cls] = b.querySelector("svg").innerHTML);
 const CLASSES = ["fighter", "helicopter", "drone", "bird"];
 let selected = "fighter", busy = false, last = null, hidden = false;
-const stats = { n: 0, ok: 0 };
+const stats = { n: 0, ok: 0, det: 0, miss: 0 };
 
 /* ---------- helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -457,14 +458,32 @@ function renderDecision(r) {
       <span class="badge ${r.physics_changed ? "warn" : "ok"}">${r.physics_changed ? "⚠ PHYSICS CHECK CORRECTED THE AI" : "✔ PHYSICS CHECK PASSED"}</span>
     </div>
     <div id="truthbox">${truthHtml}</div>`;
-  if (hidden) $("revealbtn").onclick = () => { hidden = false; $("truthbox").innerHTML = truthLine(r); updateBlipLabel(r); };
+  if (hidden) $("revealbtn").onclick = () => {
+    hidden = false; $("truthbox").innerHTML = truthLine(r); updateBlipLabel(r); showMeasurements(r); showReasons(r);
+  };
   const top = Math.max(...r.probs);
   $("bars").innerHTML = r.class_names.map((c, i) => `
     <div class="bar ${r.probs[i] === top ? "top" : ""}"><span>${NAMES[c]}</span><div class="t"><div class="f"></div></div><span class="p">${(r.probs[i] * 100).toFixed(r.probs[i] < .995 && r.probs[i] > .005 ? 1 : 0)}%</span></div>`).join("");
   requestAnimationFrame(() => document.querySelectorAll("#bars .f").forEach((el, i) => el.style.width = (r.probs[i] * 100) + "%"));
-  $("reasons").innerHTML = [...r.reasons, ...(r.physics_changed ? [r.physics_note] : [])].map(x => `<li>${x}</li>`).join("");
+  showReasons(r);
+}
+function showReasons(r) {
+  $("reasons").innerHTML = hidden
+    ? "<li>Mystery target: speed, range, echo size and the reasons stay hidden until you press Reveal, so only the fingerprint can be judged.</li>"
+    : [...r.reasons, ...(r.physics_changed ? [r.physics_note] : [])].map(x => `<li>${x}</li>`).join("");
+}
+function showMeasurements(r) {
+  if (hidden) {
+    ["r-range", "r-speed", "r-rcs"].forEach(id => $(id).innerHTML = "<small>hidden</small>");
+    $("r-kmh").textContent = "until reveal"; return;
+  }
+  $("r-range").innerHTML = r.range_km + "<small>km</small>";
+  $("r-speed").innerHTML = r.speed_ms.toFixed(0) + "<small>m/s</small>"; $("r-kmh").textContent = Math.round(r.speed_ms * 3.6) + " km/h";
+  $("r-rcs").innerHTML = (r.rcs_m2 < 0.1 ? r.rcs_m2.toFixed(3) : r.rcs_m2.toFixed(1)) + "<small>m²</small>";
 }
 function truthLine(r) {
+  if (!r.on_target)
+    return `<div class="truth x">Actual target: ${NAMES[r.true_class].toUpperCase()} — ✖ FALSE ALARM: the radar locked on noise or clutter, not on the target</div>`;
   const correct = r.predicted === r.true_class;
   const cls = r.predicted === "unknown" ? "" : correct ? "y" : "x";
   const txt = r.predicted === "unknown" ? "no answer given (low confidence)" : correct ? "✔ CORRECT" : "✖ WRONG";
@@ -473,11 +492,20 @@ function truthLine(r) {
 function updateBlipLabel(r) { if (blip) blip.label = "TGT · " + (r.predicted === "unknown" ? "UNKNOWN" : NAMES[r.predicted].toUpperCase()); }
 
 function addHistory(r) {
-  stats.n++; if (r.predicted === r.true_class) stats.ok++;
-  $("t-n").textContent = stats.n; $("t-ok").textContent = stats.ok; $("t-acc").textContent = Math.round(100 * stats.ok / stats.n) + "%";
+  stats.n++;
   const li = document.createElement("li");
-  const mark = r.predicted === "unknown" ? `<span class="q">?</span>` : r.predicted === r.true_class ? `<span class="y">✔</span>` : `<span class="x">✖</span>`;
-  li.innerHTML = `${mark}<span>${NAMES[r.true_class]} → ${NAMES[r.predicted]}</span><span>${Math.round(r.confidence * 100)}%</span>`;
+  if (!r.detected) {
+    stats.miss++;
+    li.innerHTML = `<span class="q">–</span><span>${NAMES[r.true_class]} → not detected</span><span></span>`;
+  } else {
+    const correct = r.on_target && r.predicted === r.true_class;
+    stats.det++; if (correct) stats.ok++;
+    const mark = !r.on_target ? `<span class="x">✖</span>` : r.predicted === "unknown" ? `<span class="q">?</span>` : correct ? `<span class="y">✔</span>` : `<span class="x">✖</span>`;
+    const what = r.on_target ? NAMES[r.predicted] : NAMES[r.predicted] + " (false alarm)";
+    li.innerHTML = `${mark}<span>${NAMES[r.true_class]} → ${what}</span><span>${Math.round(r.confidence * 100)}%</span>`;
+  }
+  $("t-n").textContent = stats.n; $("t-ok").textContent = stats.ok; $("t-miss").textContent = stats.miss;
+  $("t-acc").textContent = stats.det ? Math.round(100 * stats.ok / stats.det) + "%" : "—";
   $("history").prepend(li);
 }
 
@@ -499,17 +527,16 @@ $("scan").onclick = async () => {
     if (r.error) throw new Error(r.error);
     if (!r.detected) {
       setStep(-1);
-      $("verdict").innerHTML = `<div class="placeholder">NO DETECTION<br>The echo was too weak or hidden in clutter after ${r.attempts} looks.<br>Try a stronger signal.</div>`;
+      $("verdict").innerHTML = `<div class="placeholder">NO DETECTION<br>No echo stood out clearly from noise and clutter in ${r.attempts} looks.<br>Try a stronger signal.</div>`;
       $("bars").innerHTML = ""; $("reasons").innerHTML = "<li>Like a real radar: very weak targets are sometimes not detected at all.</li>";
-      blip = null;
+      ["r-range", "r-speed", "r-rcs"].forEach(id => $(id).innerHTML = "—"); $("r-kmh").textContent = "";
+      blip = null; addHistory(r);
     } else {
-      $("r-range").innerHTML = r.range_km + "<small>km</small>";
+      showMeasurements(r);
       $("r-snr").innerHTML = (r.snr_db > 0 ? "+" : "") + r.snr_db + "<small>dB</small>";
       drawSignal(r.raw_signal, null); await sleep(450);
       setStep(1); drawSignal(r.raw_signal, r.clean_signal); await sleep(450);
       setStep(2); drawFinger(r.fingerprint);
-      $("r-speed").innerHTML = r.speed_ms.toFixed(0) + "<small>m/s</small>"; $("r-kmh").textContent = Math.round(r.speed_ms * 3.6) + " km/h";
-      $("r-rcs").innerHTML = (r.rcs_m2 < 0.1 ? r.rcs_m2.toFixed(3) : r.rcs_m2.toFixed(1)) + "<small>m²</small>";
       await sleep(450);
       setStep(3); renderDecision(r);
       if (!hidden) updateBlipLabel(r); else blip.label = "TGT · ?";

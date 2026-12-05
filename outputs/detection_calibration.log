@@ -1,0 +1,14 @@
+empty       snr= None  any-CFAR=62.9%  on-target= 0.0%  n_det median=    1  contrast median= 11.9 dB  max= 15.0 dB
+fighter     snr= -5.0  any-CFAR=100.0%  on-target=100.0%  n_det median=    8  contrast median= 30.7 dB  max= 40.7 dB
+fighter     snr=  0.0  any-CFAR=100.0%  on-target=100.0%  n_det median=   11  contrast median= 33.3 dB  max= 43.5 dB
+fighter     snr=  5.0  any-CFAR=100.0%  on-target=100.0%  n_det median=   14  contrast median= 35.3 dB  max= 46.6 dB
+helicopter  snr= -5.0  any-CFAR=96.7%  on-target=93.3%  n_det median=    3  contrast median= 29.3 dB  max= 39.5 dB
+helicopter  snr=  0.0  any-CFAR=95.0%  on-target=91.7%  n_det median=    4  contrast median= 32.8 dB  max= 42.4 dB
+helicopter  snr=  5.0  any-CFAR=98.3%  on-target=95.0%  n_det median=   16  contrast median= 33.6 dB  max= 40.8 dB
+drone       snr= -5.0  any-CFAR=100.0%  on-target=98.3%  n_det median=  105  contrast median= 30.5 dB  max= 40.4 dB
+drone       snr=  0.0  any-CFAR=100.0%  on-target=100.0%  n_det median=  212  contrast median= 30.9 dB  max= 39.0 dB
+drone       snr=  5.0  any-CFAR=100.0%  on-target=100.0%  n_det median=  260  contrast median= 33.4 dB  max= 38.7 dB
+bird        snr= -5.0  any-CFAR=91.7%  on-target=80.0%  n_det median=    3  contrast median= 33.9 dB  max= 41.7 dB
+bird        snr=  0.0  any-CFAR=83.3%  on-target=80.0%  n_det median=    4  contrast median= 33.9 dB  max= 41.1 dB
+bird        snr=  5.0  any-CFAR=93.3%  on-target=83.3%  n_det median=    4  contrast median= 33.8 dB  max= 43.6 dB
+saved outputs/detection_calibration.npz

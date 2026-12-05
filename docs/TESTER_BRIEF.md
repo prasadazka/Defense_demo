@@ -4,6 +4,14 @@
 Don't only check that the buttons work. Check whether the **physics and the answers make sense**,
 try hard to break it, and write down anything that looks wrong.
 
+**Changes since the first test round**
+- Detection no longer uses the target's true position. Empty scenes are now rejected (0 false alarms in 300 empty scans, was 61 %), and repeat looks are at the **same** target.
+- A detection that is not the real target is shown as **FALSE ALARM** after Reveal and counted as wrong.
+- The tally now has a **Missed** box; missed scans appear in the history.
+- Mystery mode hides range, speed, echo size and the reasons until Reveal.
+- Corrected in this brief: fingerprint resolution (234 Hz, not 5 Hz) and the bird fingerprint (C4).
+- **Not yet fixed** (next round): confident wrong answers at weak signal, and targets that are none of the 4 types.
+
 ---
 
 ## 1. What the system is
@@ -69,7 +77,8 @@ Use these to check whether what you see is physically plausible.
 | Carrier | 10 GHz (λ = 3 cm) |
 | Bandwidth / range resolution | 5 MHz / 30 m (LFM chirp, 5 µs) |
 | PRF | 30 kHz → unambiguous radial velocity ±225 m/s |
-| Dwell | 0.2 s (6,000 pulses) → Doppler resolution 5 Hz |
+| Dwell | 0.2 s (6,000 pulses) → Doppler resolution 5 Hz in the range-Doppler map (used for detection) |
+| Fingerprint (STFT) | 128-pulse Hann window, hop 16 → frequency bins 234 Hz wide (≈ 3.5 m/s), time step 0.53 ms |
 | Range window | 1.5 km around the target (150 cells) |
 
 **Targets (random ranges per scan)**
@@ -88,6 +97,8 @@ Use these to check whether what you see is physically plausible.
 | Signal strength slider | Sets the raw per-pulse SNR of the target body directly, from −5 to +20 dB. It is **not** computed from range and RCS. |
 | Ground clutter slider | Sets the clutter-to-noise ratio, 20 to 45 dB. |
 | Speed and echo size | Simulated tracker measurements: the true value plus realistic error (speed ±5 % or at least 2 m/s; RCS ±3 dB). There is no actual multi-scan tracker. |
+| Detection | The strongest CFAR range cell is accepted only if it stands at least 18 dB above the other range cells at the same Doppler (measured on empty scenes: highest value 15.1 dB). If not, the radar looks at the **same** target again with fresh noise, up to 4 looks, and then reports NO DETECTION. The truth is **not** used for this decision. |
+| False alarm | If the accepted detection is not at the target's real range, the Reveal / truth line says **FALSE ALARM**, and the tally counts it as wrong. |
 | NOT SURE | Shown when the confidence is below 70 %. The system then reports NOT SURE instead of an answer. |
 | Physics check | Vetoes impossible answers: fighter < 50 m/s, helicopter > 120 m/s, bird > 100 m/s. It uses the measurement error, so it is a soft rule. |
 
@@ -105,6 +116,7 @@ Record every test in the table in section 7. Take screenshots of anything unexpe
 | A2 | Sign out (click the user name, top right). Then try the dashboard URL again. | You are back on the login page. |
 | A3 | Without logging in, send `POST http://127.0.0.1:8050/api/scan` (curl or Postman) | `401 login required` |
 | A4 | Disconnect the network and run scans | Everything still works (fully offline). |
+| A5 | **Empty scene** (no target). After logging in, send `POST /api/scan` with body `{"target": "none", "snr_db": 0, "clutter": 10}` many times (copy the session cookie from the browser) | Almost always `"detected": false`. Each `"detected": true` is a false alarm: note how often. |
 
 ### B. Classification accuracy
 
@@ -112,16 +124,26 @@ Record every test in the table in section 7. Take screenshots of anything unexpe
 |---|---|---|
 | B1 | Each type, signal **Strong** (≥ +10 dB), clutter Medium, **10 scans each** | ≥ 95 % correct, high confidence |
 | B2 | Each type, signal **Medium** (0 to +5 dB), 10 scans each | Mostly correct |
-| B3 | Each type, signal **Weak** (−5 to 0 dB), 10 scans each | Accuracy drops. Expect some "NOT SURE" and some "NO DETECTION", most often for birds (≈ 20–25 % not detected). Helicopters at 50–85 m/s may be confused with fighters. |
+| B3 | Each type, signal **Weak** (−5 to 0 dB), 10 scans each | Accuracy drops, mostly for drones and helicopters at −5 dB. Expect some "NOT SURE" and some "NO DETECTION". Birds are missed in ≈ 25 % of scans **at every signal level**: see section 6. Helicopters at 50–90 m/s may be confused with fighters, and drones at 20–30 m/s with birds, sometimes with high confidence (known problem). |
 | B4 | Clutter **Open sky** vs **City / hills** at the same signal | Heavy clutter should not break strong targets. Watch for slow targets (bird, hovering drone or helicopter). |
-| B5 | **Mystery target**, 20 scans at mixed settings. Decide before pressing "Reveal". | Note the AI's answer, your own answer from the fingerprint, and the truth. |
+| B5 | **Mystery target**, 20 scans at mixed settings. Range, speed, echo size and the reasons stay **hidden until Reveal**, so only the fingerprint can be judged. Cover the AI decision panel and write your own answer first. | Note your answer, the AI's answer, and the truth. |
 
-Reference numbers from offline tests on held-out simulated data:
+Reference numbers from offline tests on held-out simulated data (fingerprints of correctly located targets only, so detection is not included):
 
 | Test | Accuracy |
 |---|---|
 | All SNRs | 99.3 % |
 | Weak signals only (−5 to 0 dB, 2,000 targets) | 97.0 % |
+
+End-to-end through the dashboard's own scan path (`scripts/evaluate_dashboard.py`, 60 scans per row, mixed clutter; log in `outputs/evaluate_dashboard.log`). Accuracy = correct / scans where a target was reported.
+
+| Type | −5 dB: missed / accuracy / wrong ≥ 90 % | 0 dB | +10 dB |
+|---|---|---|---|
+| Fighter | 1 / 98.3 % / 0 | 0 / 100 % / 0 | 0 / 100 % / 0 |
+| Helicopter | 2 / 89.7 % / 1 | 4 / 98.2 % / 0 | 1 / 100 % / 0 |
+| Drone | 2 / 70.7 % / 3 | 0 / 93.3 % / 0 | 0 / 100 % / 0 |
+| Bird | 15 / 95.6 % / 0 | 16 / 97.7 % / 0 | 15 / 100 % / 0 |
+| Empty scene (no target) | 0 of 300 scans reported a target | | |
 
 ### C. Physics sanity checks (the scientist part)
 
@@ -130,7 +152,7 @@ Reference numbers from offline tests on held-out simulated data:
 | C1 | **Helicopter fingerprint** | Vertical "blade flashes" at regular intervals. Flash rate should be N × rotor rate for an even blade count N (opposite blades flash together), and 2N × rotor rate for an odd count. Faint tail-rotor activity. |
 | C2 | **Fighter fingerprint** | Strong body line plus steady horizontal JEM lines (engine blades). No flashes. |
 | C3 | **Drone fingerprint** | Many thin, fast sidebands from the propellers around a weak body line. |
-| C4 | **Bird fingerprint** | A slow wave (flapping), a few Hz. No fast rotating parts. |
+| C4 | **Bird fingerprint** | A narrow, slowly drifting body line with weak wing energy close to it. No fast rotating parts. The flap rate is 2–10 Hz, so in a 0.2 s look most birds complete **less than one flap**: you will usually see part of one wing beat, not a repeating wave. |
 | C5 | Body Doppler vs speed | The body line shows **radial** velocity. The "Speed" readout is **track** (total) speed. A target flying across the beam can show low Doppler but high speed. Is this consistent? |
 | C6 | Fast fighters | Radial speeds above 225 m/s are **aliased** (folded) at this PRF. Does the fingerprint fold, and does the AI still answer correctly? |
 | C7 | Echo size per type | Is the RCS shown plausible for each type? Compare with the table in section 3. |
@@ -143,7 +165,7 @@ Reference numbers from offline tests on held-out simulated data:
 |---|---|---|
 | D1 | Click SCAN repeatedly and quickly | No crash. Each scan finishes before the next one starts. |
 | D2 | Refresh the browser during a scan | The page recovers. You stay logged in. |
-| D3 | Run 50+ scans over 20–30 minutes | No slowdown and no errors. Each scan takes ~0.5–1 s. |
+| D3 | Run 50+ scans over 20–30 minutes | No slowdown and no errors. Each scan takes ~0.5–1 s; up to ~4 s when the radar needs extra looks or reports NO DETECTION. |
 | D4 | Different screen sizes (laptop, projector, 125 % / 150 % zoom) | No cut or overlapping elements. |
 
 ---
@@ -169,7 +191,9 @@ These are known. Report them only if they behave worse than described here.
 - **Simulated data only.** The dashboard model has not been tested on real radar recordings of these 4 types. Separate experiments on a public **real** 77 GHz dataset (KTH; drone / bird / human) reached 95.8 % on unseen flights. Those are different models and are **not** part of this dashboard.
 - **The radar scope is illustrative.** The bearing of the target on the scope is random, and the received-signal panel shows the real part of one range cell over 400 pulses.
 - **Signal strength is set directly** by the slider, not derived from range and RCS.
-- **Speed and RCS are simulated measurements.** No multi-scan tracking is performed.
+- **Birds flying across the beam are not detected.** The clutter filter removes everything with radial speed below about 4.5 m/s (300 Hz). In a check of 80 birds, those slower than this radial speed were detected 17 % of the time and all others 100 %. This is the radar's blind zone, not a random miss, so repeat looks at the same bird do not help.
+- **Confident wrong answers at weak signal** still occur (helicopter → fighter, drone → bird). A fix (confidence calibration and slower fighters in training) is planned for the next round.
+- **Speed and RCS are simulated measurements.** No multi-scan tracking is performed. They come from the true target even when the detection is a false alarm.
 - **Only 4 classes.** There is no type-level identification yet (for example, which fighter type).
 - **Model training.** The model was trained with one random seed. Confidence values are calibrated on simulated data only.
 - **The login is a placeholder.** Accounts are fixed in the code. It is not real security.
@@ -193,6 +217,6 @@ These are known. Report them only if they behave worse than described here.
 
 **At the end, please send:**
 1. The filled results sheet.
-2. The session score shown on the dashboard (scans / correct / accuracy) for each test block.
+2. The session score shown on the dashboard (scans / correct / accuracy / missed) for each test block. Accuracy counts only scans where a target was reported. Missed scans are counted separately.
 3. Your answers to section 5.
 4. Your overall verdict: would you show this to a radar expert? What must change first?

@@ -14,3 +14,7 @@ docs/*.pdf
 
 # The dashboard model is committed so the demo runs after cloning
 !outputs/models/abhijna_v1.pt
+
+# Calibration arrays (re-created by scripts/calibrate_detection.py)
+outputs/*.npz
+outputs/*.npy

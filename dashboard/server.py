@@ -7,6 +7,12 @@ Demo dashboard server: runs the REAL chain for every scan and serves the dashboa
 Nothing is pre-computed or hard-coded: every scan simulates a new random target of the
 chosen type (random size, speed, angle, blades...) under the chosen conditions.
 
+Detection is decided WITHOUT the truth, as a real radar must: the strongest range cell is
+accepted only if it stands out clearly from noise and clutter (thresholds measured on empty
+scenes by scripts/calibrate_detection.py). If not, the radar looks at the SAME target again
+with fresh noise, up to MAX_ATTEMPTS looks. The truth is used only afterwards, to tell the
+tester whether the accepted detection really was the target ("on_target") - like the Reveal.
+
 Local only: the server listens on 127.0.0.1 (this computer), uses no internet and no
 extra packages (Python standard library + the project's own code).
 
@@ -35,16 +41,24 @@ from src.ai.data import measure_features
 from src.ai.model import RadarCNN
 from src.ai.physics import SPEED_LIMITS, apply_speed_limits, decode_speed
 from src.dataset.generate import MAX_CELL_ERROR, spectrogram_to_image
-from src.processing.processing import process
+from src.processing.processing import target_contrast_db, process
 from src.simulator.radar_config import SPEED_OF_LIGHT
 from src.simulator.simulator import RadarSimulator
 from src.simulator.targets import TARGET_CLASSES, random_target
+
+EMPTY = "none"               # API only: a scene with noise and clutter but no target (false-alarm test)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 HERE = Path(__file__).resolve().parent
 DEFAULT_MODEL = PROJECT_ROOT / "outputs" / "models" / "abhijna_v1.pt"     # = radar_both_md (both + modality dropout)
 UNSURE_BELOW = 0.70          # below this confidence the dashboard answers "NOT SURE"
-MAX_ATTEMPTS = 4             # the radar gets a few looks at the target before reporting "no detection"
+MAX_ATTEMPTS = 4             # the radar gets a few looks at the SAME target before reporting "no detection"
+DETECT_NOTCH_HZ = 300.0      # same notch as processing.process: ignore clutter residue near 0 Hz
+DETECT_MIN_CONTRAST_DB = 18.0   # a CFAR hit counts only if its range cell stands this far above the other
+                                # cells at the same Doppler (processing.target_contrast_db). From
+                                # outputs/detection_calibration.log: 240 empty scenes at all clutter levels,
+                                # max 15.0 dB; weak (-5 dB) targets, median 29-34 dB.
+                                # End-to-end: 0 of 300 empty scans reported (outputs/evaluate_dashboard.log).
 N_SIGNAL_POINTS = 400        # samples of the raw / cleaned signal sent to the page
 SIGNAL_START = 1500           # first pulse shown (the clutter filter needs a few hundred pulses to settle)
 
@@ -56,6 +70,12 @@ DEMO_USERS = {
 SESSION_COOKIE = "abhijna_session"
 
 PLAIN_NAMES = {"fighter": "Fighter jet", "helicopter": "Helicopter", "drone": "Drone", "bird": "Bird"}
+
+
+def detection_confirmed(res) -> bool:
+    """Does the strongest range cell stand out enough to report a target? (no truth used)"""
+    return (res.target_cell is not None and
+            target_contrast_db(res.rd_power, res.doppler_axis, res.target_cell, DETECT_NOTCH_HZ) >= DETECT_MIN_CONTRAST_DB)
 
 
 class Engine:
@@ -71,7 +91,7 @@ class Engine:
         self.lock = threading.Lock()          # one scan at a time (keeps the laptop responsive)
 
     def scan(self, target: str, snr_db: float, clutter: float, seed: int | None = None) -> dict:
-        if target not in TARGET_CLASSES:
+        if target not in TARGET_CLASSES and target != EMPTY:
             raise ValueError(f"unknown target '{target}'")
         rng = np.random.default_rng(seed)
         sim = RadarSimulator(rng=rng)
@@ -80,18 +100,23 @@ class Engine:
         cnr_db = 20.0 + 2.5 * float(np.clip(clutter, 0, 10))      # slider 0..10 -> 20..45 dB (training range)
         t0 = time.perf_counter()
 
-        # 1. Simulate + process; a few looks if the target is not found (birds are hard to detect)
+        # 1. One target, up to MAX_ATTEMPTS looks at it (new noise each look). No truth is used here.
+        tgt = random_target(target if target != EMPTY else "fighter", rng)
+        body_snr = snr_db if target != EMPTY else -300.0              # EMPTY: the target echo is switched off
+        spread = rng.uniform(0.1, 1.0)
         for attempt in range(1, MAX_ATTEMPTS + 1):
-            tgt = random_target(target, rng)
-            data = sim.simulate(tgt, snr_db=snr_db, cnr_db=cnr_db, clutter_spread=rng.uniform(0.1, 1.0))
-            res = process(data)
-            mid_range = tgt.range0 + tgt.radial_velocity * cfg.dwell_time / 2
-            true_cell = int(round((mid_range - data.window_start) / dr))
-            if res.target_cell is not None and abs(res.target_cell - true_cell) <= MAX_CELL_ERROR:
+            data = sim.simulate(tgt, snr_db=body_snr, cnr_db=cnr_db, clutter_spread=spread)
+            res = process(data, detection_notch_hz=DETECT_NOTCH_HZ)
+            if detection_confirmed(res):
                 break
         else:
             return {"detected": False, "attempts": MAX_ATTEMPTS, "true_class": target,
                     "time_s": round(time.perf_counter() - t0, 2)}
+
+        # Truth, used only for scoring / the Reveal: was the accepted detection really the target?
+        mid_range = tgt.range0 + tgt.radial_velocity * cfg.dwell_time / 2
+        true_cell = int(round((mid_range - data.window_start) / dr))
+        on_target = target != EMPTY and abs(res.target_cell - true_cell) <= MAX_CELL_ERROR
 
         # 2. Fingerprint image (exactly as in training) + tracker measurements (with realistic errors)
         image = spectrogram_to_image(res.spectrogram)
@@ -119,6 +144,7 @@ class Engine:
         return {
             "detected": True,
             "attempts": attempt,
+            "on_target": bool(on_target),
             "true_class": target,
             "predicted": self.class_names[best] if confidence >= UNSURE_BELOW else "unknown",
             "most_likely": self.class_names[best],
