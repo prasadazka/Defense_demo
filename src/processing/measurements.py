@@ -28,6 +28,9 @@ BODY_LINE_MAX_PEAK_DB = 6.0      # a body line is steady: its strongest moment i
                                  # its median over time. Blade/propeller lines are bursts (median ~8-17 dB lower)
 BODY_LINE_MIN_LEVEL_DB = 6.0     # ... and always there: its median over time is this far above the noise floor
                                  # (both chosen so that no drone propeller line was reported as the body)
+RANGE_RATE_AGREE = (5.0, 0.2)    # a line that is not steady (a flapping bird) still counts as the body if the
+                                 # range rate agrees with it within 5 m/s + 20 % (round-3 test: 17 % of birds
+                                 # had a good reading hidden as "not seen")
 TRACK_SPEED_SIGMA = (2.0, 0.05)  # tracker speed error: max(2 m/s, 5 %) - as src.ai.data.measure_features
 FLASH_RATE_RANGE_HZ = (5.0, 400.0)
 
@@ -87,8 +90,11 @@ def radial_velocity_report(res, cfg, track_speed: float, cell_m: float, notch_hz
       "measured"      : the steady body line, inside the unambiguous interval
       "unfolded"      : the body line folded (|v| > PRF/2 in Doppler); the fold was chosen with the
                         range rate, among the folds the tracker speed allows
-      "body not seen" : the strongest line is a burst (blades/propellers), so the body is hidden
-                        in the clutter notch (|v| < ~4.5 m/s) or too weak: no value is given
+      "body not seen" : no steady body line, and the range rate does not confirm the reading: the
+                        line is a burst (blades/propellers), so the body is hidden in the clutter
+                        notch (|v| < ~4.5 m/s) or too weak: no value is given
+    A line counts as the body if it is steady and always there, OR if it is always there and the
+    range rate (body motion measured from range migration) agrees with it.
     """
     cell, lam = res.target_cell, cfg.wavelength
     v = radial_velocity_ms(res.rd_power, res.doppler_axis, cell, lam, notch_hz)
@@ -96,18 +102,22 @@ def radial_velocity_report(res, cfg, track_speed: float, cell_m: float, notch_hz
     out = {"radial_velocity_ms": None, "radial_status": "body not seen", "radial_folded_ms": round(v, 1),
            "range_rate_ms": None}
     peak_db, level_db = body_line_check(res.spectrogram, res.spec_freqs, f, cfg.prf)
-    if peak_db > BODY_LINE_MAX_PEAK_DB or level_db < BODY_LINE_MIN_LEVEL_DB:
+    if level_db < BODY_LINE_MIN_LEVEL_DB:
         return out
     rr = range_rate_ms(res.filtered, cfg.pri, cell, f, cell_m)
+    out["range_rate_ms"] = round(rr, 1)
     vfold = cfg.prf * lam / 2                                    # 450 m/s between folds
     cands = v + vfold * np.arange(-2, 3)
     limit = track_speed + 3 * max(TRACK_SPEED_SIGMA[0], TRACK_SPEED_SIGMA[1] * track_speed)
     allowed = cands[np.abs(cands) <= limit]
-    if allowed.size == 0:
+    tracker_ok = allowed.size > 0
+    if not tracker_ok:
         allowed = cands[2:3]                                     # tracker disagrees: keep the reading as it is
     best = float(allowed[np.argmin(np.abs(allowed - rr))])
-    out.update(radial_velocity_ms=round(best, 1), radial_status="measured" if abs(best - v) < 1e-6 else "unfolded",
-               range_rate_ms=round(rr, 1))
+    agrees = tracker_ok and abs(best - rr) <= RANGE_RATE_AGREE[0] + RANGE_RATE_AGREE[1] * abs(best)
+    if peak_db > BODY_LINE_MAX_PEAK_DB and not agrees:
+        return out
+    out.update(radial_velocity_ms=round(best, 1), radial_status="measured" if abs(best - v) < 1e-6 else "unfolded")
     return out
 
 

@@ -16,9 +16,10 @@ tester whether the accepted detection really was the target ("on_target") - like
 Local only: the server listens on 127.0.0.1 (this computer), uses no internet and no
 extra packages (Python standard library + the project's own code).
 
-Mystery target: the SERVER picks the type and keeps it; the scan answer carries no truth until
-the page asks /api/reveal (Reveal button, or the next scan). So neither the page nor the
-browser's network log shows the type before Reveal.
+Mystery target: the SERVER picks the type and keeps it; the scan answer carries no truth, and
+none of the values that give the type away (range, speed, echo size, reasons, radial velocity),
+until the page asks /api/reveal (Reveal button, or the next scan). So neither the page nor the
+browser's network log shows them before Reveal.
 
 Login: a DEMO login (accounts below, shown on the login page). It shows how access control
 will look; it is not real security (passwords are in this file, sessions live in memory).
@@ -56,6 +57,11 @@ from src.simulator.targets import TARGET_CLASSES, random_target
 
 EMPTY = "none"               # API only: a scene with noise and clutter but no target (false-alarm test)
 MYSTERY = "mystery"          # the server picks the type and hides it until /api/reveal
+# Mystery scans: values that give the type away are kept on the server until Reveal too
+# (the fingerprint, AI answer, detection strength, Doppler spread and flash rate are sent: they are what is judged)
+MYSTERY_HIDDEN = ("range_km", "speed_ms", "rcs_m2", "reasons", "physics_note", "probs_ai")
+MYSTERY_HIDDEN_REPORT = ("elevation_deg", "range_km", "radial_velocity_ms", "radial_status", "radial_folded_ms",
+                         "range_rate_ms", "track_speed_ms", "rcs_m2", "rcs_dbsm")
 APP_VERSION = "0.4"
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -312,7 +318,7 @@ def make_handler(engine: Engine):
                     if entry is None or entry["user"] != user:
                         return self._json(404, {"error": "unknown scan"})
                     mystery.pop(str(req["scan_id"]))
-                    return self._json(200, {"true_class": entry["true_class"], "on_target": entry["on_target"]})
+                    return self._json(200, {k: entry[k] for k in ("true_class", "on_target", "fields", "report")})
                 target = str(req.get("target", "helicopter"))
                 is_mystery = target == MYSTERY
                 if is_mystery:
@@ -324,7 +330,9 @@ def make_handler(engine: Engine):
                     # keep the truth on the server; a missed scan has no answer to judge, so it is shown at once
                     scan_id = secrets.token_hex(8)
                     mystery[scan_id] = {"user": user, "true_class": result.pop("true_class"),
-                                        "on_target": result.pop("on_target")}
+                                        "on_target": result.pop("on_target"),
+                                        "fields": {k: result.pop(k) for k in MYSTERY_HIDDEN},
+                                        "report": {k: result["report"].pop(k) for k in MYSTERY_HIDDEN_REPORT}}
                     while len(mystery) > 1000:
                         mystery.popitem(last=False)
                     result["scan_id"] = scan_id

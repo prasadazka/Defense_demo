@@ -35,6 +35,16 @@ try hard to break it, and write down anything that looks wrong.
   (version + git commit).
 - **Not yet fixed** (next round): confident wrong answers at weak signal, and targets that are none of the 4 types.
 
+
+**Changes after the third test round**
+- Mystery scans now send **nothing** that gives the type away before Reveal: range, speed, echo size, elevation,
+  radial velocity, range rate, the reasons, the physics note and the AI-only probabilities stay on the server and
+  come with /api/reveal. Still sent (they are what is judged): fingerprint, signals, AI answer and probabilities,
+  the physics badge, detection strength, Doppler spread and flash rate.
+- "not seen" is used less: a line that is not steady (a flapping bird's body) now counts as the body when the range
+  rate agrees with it (within 5 m/s + 20 %) and the tracker allows it. Birds with a correct value: 61 % → 80 %,
+  with no more wrong values than before.
+- CSV is plain ASCII after the UTF-8 BOM ("-" instead of "—"), so Excel on Windows shows it correctly.
 ---
 
 ## 1. What the system is
@@ -219,10 +229,10 @@ These are known. Report them only if they behave worse than described here.
 
   | Type | Correct within 3 m/s | Wrong value shown | "not seen" |
   |---|---|---|---|
-  | Fighter | 90 % | 2 % | 8 % |
+  | Fighter | 92 % | 2 % | 7 % |
   | Helicopter | 74 % | 2 % | 24 % |
-  | Drone | 57 % | 2 % | 42 % |
-  | Bird | 61 % | 4 % | 35 % |
+  | Drone | 62 % | 2 % | 37 % |
+  | Bird | 80 % | 4 % | 17 % |
 
   "not seen" is chosen on purpose over a wrong value: it covers targets in the clutter notch (hovering drones and helicopters, birds across the beam) and some weak bodies. Blade flash: reported for 50 % of helicopters; 34 % match the main rotor and 10 % the tail rotor (within 10 %); none for fighters and birds; 32 % of drones (2-blade props; 3-blade props flash faster than 400 Hz). Doppler spread: median ratio to the true tip speed 0.98 (helicopter), 0.97 (drone), 1.12 (jet engine blades), 2.0 (bird: leakage near the body line; a bird's true spread is only a few m/s); 26 % of helicopters show less than half the tip speed because no strong blade flash happened in that 0.2 s look.
 - **Signal strength is set directly** by the slider, not derived from range and RCS.

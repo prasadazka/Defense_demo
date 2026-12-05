@@ -553,7 +553,8 @@ async function revealEntry(e) {
       body: JSON.stringify({ scan_id: e.r.scan_id }) });
     if (!resp.ok) return;
     const t = await resp.json();
-    e.r.true_class = t.true_class; e.r.on_target = t.on_target; e.hidden = false;
+    e.r.true_class = t.true_class; e.r.on_target = t.on_target;
+    Object.assign(e.r, t.fields); Object.assign(e.r.report, t.report); e.hidden = false;
   } catch (_) { /* stays hidden */ }
 }
 
@@ -593,18 +594,18 @@ function reportFields(e) {
     model: r.model, software: r.software, data: "simulated" };
   if (!r.detected) return { ...common, detected: false, falseAlarm: "",
     actual: (NAMES[r.true_class] || r.true_class) + " — MISSED" };
-  const hide = v => e.hidden ? H : v;
+  const hide = v => e.hidden ? H : typeof v === "function" ? v() : v;     // hidden values are not even sent
   const sigma = Math.max(2, .05 * p.track_speed_ms);
   const correct = r.on_target && r.predicted === r.true_class;
   const actual = e.hidden ? H : (NAMES[r.true_class] || r.true_class) +
     (!r.on_target ? " — FALSE ALARM" : r.predicted === "unknown" ? " — no answer" : correct ? " — CORRECT" : " — WRONG");
   return { ...common, detected: true,
-    el: hide(p.elevation_deg ?? "—"), range: hide(p.range_km.toFixed(2)),
-    radial: hide(p.radial_velocity_ms == null ? "not seen" : p.radial_velocity_ms.toFixed(1)),
+    el: hide(() => p.elevation_deg ?? "—"), range: hide(() => p.range_km.toFixed(2)),
+    radial: hide(() => p.radial_velocity_ms == null ? "not seen" : p.radial_velocity_ms.toFixed(1)),
     radialStatus: hide(p.radial_status), radialReading: hide(p.radial_folded_ms), rangeRate: hide(p.range_rate_ms ?? "—"),
-    radialWarn: p.radial_velocity_ms != null && Math.abs(p.radial_velocity_ms) > p.track_speed_ms + 3 * sigma,
-    speed: hide(p.track_speed_ms.toFixed(0)), kmh: hide(Math.round(p.track_speed_ms * 3.6)),
-    dbsm: hide(p.rcs_dbsm.toFixed(1)), m2: hide(p.rcs_m2 < 0.1 ? p.rcs_m2.toFixed(3) : p.rcs_m2.toFixed(1)),
+    radialWarn: !e.hidden && p.radial_velocity_ms != null && Math.abs(p.radial_velocity_ms) > p.track_speed_ms + 3 * sigma,
+    speed: hide(() => p.track_speed_ms.toFixed(0)), kmh: hide(() => Math.round(p.track_speed_ms * 3.6)),
+    dbsm: hide(() => p.rcs_dbsm.toFixed(1)), m2: hide(() => p.rcs_m2 < 0.1 ? p.rcs_m2.toFixed(3) : p.rcs_m2.toFixed(1)),
     contrast: p.contrast_db, spread: p.doppler_spread_ms.toFixed(0),
     flash: p.flash_rate_hz == null ? "—" : p.flash_rate_hz.toFixed(1),
     answer: r.predicted === "unknown" ? "NOT SURE (most likely " + NAMES[r.most_likely] + ")" : NAMES[r.predicted],
@@ -639,7 +640,9 @@ $("csv").onclick = () => {
     ["rcs_dbsm", "dbsm"], ["rcs_m2", "m2"], ["detection_db", "contrast"], ["looks", "looks"],
     ["doppler_spread_ms", "spread"], ["blade_flash_hz", "flash"], ["ai_answer", "answer"], ["confidence", "conf"],
     ["physics_check", "physics"], ["actual", "actual"], ["false_alarm", "falseAlarm"], ["ai_model", "model"], ["software", "software"]];
-  const q = v => { v = v == null || v === "—" ? "" : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  // plain ASCII in the file (Excel on Windows can misread "—"); the UTF-8 BOM is kept as well
+  const q = v => { v = v == null || v === "—" ? "" : String(v).replace(/—/g, "-").replace(/·/g, "/").replace(/²/g, "2");
+    return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   const rows = [...reports].reverse().map(e => {
     const f = reportFields(e);
     if (!f.detected) f.answer = "NO DETECTION";
