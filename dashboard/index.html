@@ -166,6 +166,8 @@
   table.rep tr:first-child td { background: #e0a23a0d; }
   table.rep td.hid { color: #7f7b66; font-style: italic; }
   .warnmark { color: var(--accent); }
+  table.rep td.ns { color: #7f7b66; font-style: italic; }
+  .history li.pend { opacity: .8; }
   table.rep td.nd { color: var(--accent); text-align: center; letter-spacing: .14em; }
   table.rep td .y { color: var(--ok); } table.rep td .x { color: var(--danger); } table.rep td .q { color: var(--accent); }
   table.rep td.empty { text-align: center; color: var(--muted); padding: 14px; }
@@ -263,7 +265,7 @@
       <div class="tally">
         <div><b id="t-n">0</b><span>Scans</span></div>
         <div><b id="t-ok">0</b><span>Correct</span></div>
-        <div title="Correct answers out of the scans where the radar reported a target"><b id="t-acc">—</b><span>Accuracy</span></div>
+        <div title="Correct answers out of the scans where the radar reported a target (mystery scans count once revealed)"><b id="t-acc">—</b><span>Accuracy</span></div>
         <div title="Scans where the radar reported NO DETECTION"><b id="t-miss">0</b><span>Missed</span></div>
       </div>
       <ul class="history" id="history"></ul>
@@ -288,7 +290,7 @@
             <div class="ro"><div class="k">Range</div><div class="v" id="r-range">—</div><div class="h">how far</div></div>
             <div class="ro"><div class="k">Speed</div><div class="v" id="r-speed">—</div><div class="h" id="r-kmh">how fast</div></div>
             <div class="ro"><div class="k">Echo size</div><div class="v" id="r-rcs">—</div><div class="h">how big it looks</div></div>
-            <div class="ro"><div class="k">Signal</div><div class="v" id="r-snr">—</div><div class="h">strength of the echo</div></div>
+            <div class="ro"><div class="k">Signal</div><div class="v" id="r-snr">—</div><div class="h">set by the slider</div></div>
           </div>
           <p class="caption">The radar sends a pulse and listens for the echo. The tracker measures <b>range</b>, <b>speed</b> and <b>echo size</b>; the moving parts of the target create its <b>fingerprint</b>.</p>
         </div>
@@ -329,17 +331,20 @@
 <section class="report-wrap">
   <div class="panel">
     <h2><span class="n">10</span>Detection report<span class="right"><button class="csvbtn" id="csv">⇩ Export CSV</button></span></h2>
-    <div class="rep-note">How each answer was reached. Every value is <b>measured from the radar signal</b> of that scan
-      (radial velocity from the Doppler peak, range from the detected cell, spread and flash rate from the fingerprint);
-      track speed and echo size come from the simulated tracker. Azimuth and elevation are part of the <b>simulated scenario</b>.
-      Radial velocity: <b>−</b> = approaching; it folds (aliases) above ±225 m/s at this PRF.
-      <span class="warnmark">⚠</span> = radial reading larger than the track speed: the body is hidden in the clutter notch and a moving part (e.g. a propeller) was measured instead.</div>
+    <div class="rep-note">How each answer was reached. <b>Measured from the radar signal</b> of that scan: range (detected cell),
+      radial velocity, detection strength, looks, Doppler spread and blade flash. <b>From the simulated tracker</b>: track speed and echo size.
+      <b>Scenario settings</b> (not measured): azimuth, elevation and the signal / clutter sliders.
+      Radial velocity: <b>−</b> = approaching. The Doppler reading folds above ±225 m/s; <b>↻</b> = unfolded with the range rate and the track speed.
+      <i>not seen</i> = no steady body line (the body is slower than about 4.5 m/s and hidden in the clutter notch, or too weak), so no value is given.
+      <span class="warnmark">⚠</span> = radial larger than the track speed allows (track speed + 3× its error).
+      Doppler spread is what this 0.2 s look saw: a blade may not flash in it, so it is a lower bound on blade-tip speed.
+      Blade flash = the fastest clearly repeating flash: a helicopter's main <b>or</b> tail rotor, or drone propellers.</div>
     <div class="tablewrap"><table class="rep">
       <thead><tr>
         <th>#</th><th class="l">Time<small>IST</small></th><th>Azimuth<small>deg</small></th><th>Elevation<small>deg</small></th>
         <th>Range<small>km</small></th><th>Radial velocity<small>m/s</small></th><th>Track speed<small>m/s · km/h</small></th>
-        <th>Echo size<small>dBsm · m²</small></th><th>Signal<small>SNR dB</small></th><th>Detection<small>dB above bg</small></th>
-        <th>Looks</th><th>Doppler spread<small>m/s</small></th><th>Blade flash<small>Hz</small></th>
+        <th>Echo size<small>dBsm · m²</small></th><th>Signal set<small>scenario, SNR dB</small></th><th>Detection<small>dB above bg</small></th>
+        <th>Looks</th><th>Doppler spread<small>m/s, this look</small></th><th>Blade flash<small>Hz, fastest</small></th>
         <th class="l">AI answer</th><th>Confidence</th><th class="l">Physics</th><th class="l">Actual</th>
       </tr></thead>
       <tbody id="repbody"><tr><td colspan="17" class="empty">No scans yet. Press SCAN.</td></tr></tbody>
@@ -356,13 +361,11 @@
 </footer>
 
 <script>
-const NAMES = { fighter: "Fighter jet", helicopter: "Helicopter", drone: "Drone", bird: "Bird", unknown: "Not sure" };
+const NAMES = { fighter: "Fighter jet", helicopter: "Helicopter", drone: "Drone", bird: "Bird", unknown: "Not sure", none: "Empty scene" };
 const ICONS = {};
 document.querySelectorAll(".target").forEach(b => ICONS[b.dataset.cls] = b.querySelector("svg").innerHTML);
-const CLASSES = ["fighter", "helicopter", "drone", "bird"];
-let selected = "fighter", busy = false, last = null, hidden = false;
-const stats = { n: 0, ok: 0, det: 0, miss: 0 };
-const reports = [];                 // { id, r, hidden } newest first
+let selected = "fighter", busy = false, hidden = false;
+const reports = [];                 // { id, r, hidden } newest first (also feeds the session history and tally)
 
 /* ---------- helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -503,9 +506,13 @@ function renderDecision(r) {
       <span class="badge ${r.physics_changed ? "warn" : "ok"}">${r.physics_changed ? "⚠ PHYSICS CHECK CORRECTED THE AI" : "✔ PHYSICS CHECK PASSED"}</span>
     </div>
     <div id="truthbox">${truthHtml}</div>`;
-  if (hidden) $("revealbtn").onclick = () => {
+  if (hidden) $("revealbtn").onclick = async () => {
+    const e = reports.find(x => x.r === r);
+    if (!e) return;
+    await revealEntry(e);
+    if (e.hidden) { $("truthbox").innerHTML = `<div class="truth">Reveal failed (server restarted?)</div>`; return; }
     hidden = false; $("truthbox").innerHTML = truthLine(r); updateBlipLabel(r); showMeasurements(r); showReasons(r);
-    const e = reports.find(x => x.r === r); if (e) { e.hidden = false; renderReport(); }
+    renderReport(); renderHistory();
     if (blip) blip.r = blipRadius(r);
   };
   const top = Math.max(...r.probs);
@@ -538,22 +545,39 @@ function truthLine(r) {
 }
 function updateBlipLabel(r) { if (blip) blip.label = "TGT · " + (r.predicted === "unknown" ? "UNKNOWN" : NAMES[r.predicted].toUpperCase()); }
 
-function addHistory(r) {
-  stats.n++;
-  const li = document.createElement("li");
-  if (!r.detected) {
-    stats.miss++;
-    li.innerHTML = `<span class="q">–</span><span>${NAMES[r.true_class]} → not detected</span><span></span>`;
-  } else {
+/* The mystery type stays on the server until Reveal (or the next scan). */
+async function revealEntry(e) {
+  if (!e.hidden) return;
+  try {
+    const resp = await fetch("/api/reveal", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scan_id: e.r.scan_id }) });
+    if (!resp.ok) return;
+    const t = await resp.json();
+    e.r.true_class = t.true_class; e.r.on_target = t.on_target; e.hidden = false;
+  } catch (_) { /* stays hidden */ }
+}
+
+function renderHistory() {
+  const st = { n: reports.length, ok: 0, det: 0, miss: 0, pend: 0 };
+  $("history").innerHTML = reports.map(e => {
+    const r = e.r;
+    if (!r.detected) {
+      st.miss++;
+      const who = r.mystery ? `Mystery (${NAMES[r.true_class]})` : NAMES[r.true_class];
+      return `<li><span class="q">–</span><span>${who} → not detected</span><span></span></li>`;
+    }
+    st.det++;
+    const pct = `<span>${Math.round(r.confidence * 100)}%</span>`;
+    if (e.hidden) { st.pend++; return `<li class="pend"><span class="q">?</span><span>Mystery → ${NAMES[r.predicted]} (not revealed)</span>${pct}</li>`; }
     const correct = r.on_target && r.predicted === r.true_class;
-    stats.det++; if (correct) stats.ok++;
+    if (correct) st.ok++;
     const mark = !r.on_target ? `<span class="x">✖</span>` : r.predicted === "unknown" ? `<span class="q">?</span>` : correct ? `<span class="y">✔</span>` : `<span class="x">✖</span>`;
     const what = r.on_target ? NAMES[r.predicted] : NAMES[r.predicted] + " (false alarm)";
-    li.innerHTML = `${mark}<span>${NAMES[r.true_class]} → ${what}</span><span>${Math.round(r.confidence * 100)}%</span>`;
-  }
-  $("t-n").textContent = stats.n; $("t-ok").textContent = stats.ok; $("t-miss").textContent = stats.miss;
-  $("t-acc").textContent = stats.det ? Math.round(100 * stats.ok / stats.det) + "%" : "—";
-  $("history").prepend(li);
+    return `<li>${mark}<span>${r.mystery ? "Mystery: " : ""}${NAMES[r.true_class]} → ${what}</span>${pct}</li>`;
+  }).join("");
+  const judged = st.det - st.pend;
+  $("t-n").textContent = st.n; $("t-ok").textContent = st.ok; $("t-miss").textContent = st.miss;
+  $("t-acc").textContent = judged ? Math.round(100 * st.ok / judged) + "%" : "—";
 }
 
 
@@ -564,22 +588,29 @@ const istTime = iso => new Date(iso).toLocaleTimeString("en-GB", { timeZone: "As
 const istDate = iso => new Date(iso).toLocaleDateString("en-GB", { timeZone: "Asia/Kolkata" });
 function reportFields(e) {
   const r = e.r, p = r.report, H = "hidden";
-  if (!r.detected) return { id: e.id, time: istTime(p.scan_time_utc), date: istDate(p.scan_time_utc), az: p.azimuth_deg,
-    snr: p.snr_db, looks: p.looks, detected: false, actual: e.hidden ? H : (NAMES[r.true_class] || r.true_class) + " — MISSED" };
+  const common = { id: e.id, time: istTime(p.scan_time_utc), date: istDate(p.scan_time_utc), az: p.azimuth_deg,
+    snr: p.snr_db, clutterSet: p.clutter_setting, cnr: p.clutter_db, looks: p.looks, mystery: r.mystery ? "yes" : "no",
+    model: r.model, software: r.software, data: "simulated" };
+  if (!r.detected) return { ...common, detected: false, falseAlarm: "",
+    actual: (NAMES[r.true_class] || r.true_class) + " — MISSED" };
   const hide = v => e.hidden ? H : v;
+  const sigma = Math.max(2, .05 * p.track_speed_ms);
   const correct = r.on_target && r.predicted === r.true_class;
   const actual = e.hidden ? H : (NAMES[r.true_class] || r.true_class) +
     (!r.on_target ? " — FALSE ALARM" : r.predicted === "unknown" ? " — no answer" : correct ? " — CORRECT" : " — WRONG");
-  return { id: e.id, time: istTime(p.scan_time_utc), date: istDate(p.scan_time_utc), az: p.azimuth_deg, detected: true,
+  return { ...common, detected: true,
     el: hide(p.elevation_deg ?? "—"), range: hide(p.range_km.toFixed(2)),
-    radial: hide(p.radial_velocity_ms.toFixed(1)), radialWarn: Math.abs(p.radial_velocity_ms) > 1.15 * p.track_speed_ms + 3,
+    radial: hide(p.radial_velocity_ms == null ? "not seen" : p.radial_velocity_ms.toFixed(1)),
+    radialStatus: hide(p.radial_status), radialReading: hide(p.radial_folded_ms), rangeRate: hide(p.range_rate_ms ?? "—"),
+    radialWarn: p.radial_velocity_ms != null && Math.abs(p.radial_velocity_ms) > p.track_speed_ms + 3 * sigma,
     speed: hide(p.track_speed_ms.toFixed(0)), kmh: hide(Math.round(p.track_speed_ms * 3.6)),
     dbsm: hide(p.rcs_dbsm.toFixed(1)), m2: hide(p.rcs_m2 < 0.1 ? p.rcs_m2.toFixed(3) : p.rcs_m2.toFixed(1)),
-    snr: p.snr_db, contrast: p.contrast_db, looks: p.looks, spread: p.doppler_spread_ms.toFixed(0),
+    contrast: p.contrast_db, spread: p.doppler_spread_ms.toFixed(0),
     flash: p.flash_rate_hz == null ? "—" : p.flash_rate_hz.toFixed(1),
     answer: r.predicted === "unknown" ? "NOT SURE (most likely " + NAMES[r.most_likely] + ")" : NAMES[r.predicted],
     conf: Math.round(r.confidence * 100) + "%", physics: r.physics_changed ? "CORRECTED" : "PASSED",
-    actual, correct, on_target: r.on_target, unsure: r.predicted === "unknown" };
+    actual, correct, on_target: r.on_target, unsure: r.predicted === "unknown",
+    falseAlarm: e.hidden ? H : r.on_target ? "no" : "yes" };
 }
 function renderReport() {
   if (!reports.length) return;
@@ -590,25 +621,29 @@ function renderReport() {
     const mark = f.actual === "hidden" ? "" : !f.on_target || (!f.correct && !f.unsure) ? '<span class="x">✖</span> '
       : f.unsure ? '<span class="q">?</span> ' : '<span class="y">✔</span> ';
     return `<tr>${td(f.id)}${td(f.time, "l")}${td(f.az.toFixed(0))}${td(f.el)}${td(f.range)}` +
-      `${td(f.radial !== "hidden" && f.radialWarn ? '<span class="warnmark">⚠</span> ' + f.radial : f.radial)}` +
+      `${f.radial === "not seen" ? td("not seen", "ns") : td((f.radialWarn && f.radial !== "hidden" ? '<span class="warnmark">⚠</span> ' : "") +
+         (f.radialStatus === "unfolded" ? '<span title="unfolded with the range rate and track speed">↻</span> ' : "") + f.radial)}` +
       `${td(f.speed === "hidden" ? "hidden" : f.speed + " · " + f.kmh)}${td(f.dbsm === "hidden" ? "hidden" : f.dbsm + " · " + f.m2)}` +
       `${td((f.snr > 0 ? "+" : "") + f.snr)}${td(f.contrast.toFixed(1))}${td(f.looks)}${td(f.spread)}${td(f.flash)}` +
       `${td(f.answer, "l")}${td(f.conf)}${td(f.physics, "l")}<td class="l${f.actual === "hidden" ? " hid" : ""}">${mark}${f.actual}</td></tr>`;
   }).join("");
 }
 let reportId = 0;
-function addReport(r) { if (!r.report) return; reports.unshift({ id: ++reportId, r, hidden }); renderReport(); }
+function addReport(r) { if (!r.report) return; reports.unshift({ id: ++reportId, r, hidden }); renderReport(); renderHistory(); }
 $("csv").onclick = () => {
   if (!reports.length) return;
-  const cols = [["scan", "id"], ["date_ist", "date"], ["time_ist", "time"], ["azimuth_deg", "az"], ["elevation_deg", "el"],
-    ["range_km", "range"], ["radial_velocity_ms", "radial"], ["track_speed_ms", "speed"], ["track_speed_kmh", "kmh"],
-    ["rcs_dbsm", "dbsm"], ["rcs_m2", "m2"], ["snr_db", "snr"], ["detection_db", "contrast"], ["looks", "looks"],
+  const cols = [["scan", "id"], ["date_ist", "date"], ["time_ist", "time"], ["data", "data"], ["mystery", "mystery"],
+    ["azimuth_deg", "az"], ["elevation_deg", "el"], ["snr_set_db", "snr"], ["clutter_setting_0_10", "clutterSet"], ["clutter_cnr_db", "cnr"],
+    ["range_km", "range"], ["radial_velocity_ms", "radial"], ["radial_status", "radialStatus"], ["doppler_reading_ms", "radialReading"],
+    ["range_rate_ms", "rangeRate"], ["track_speed_ms", "speed"], ["track_speed_kmh", "kmh"],
+    ["rcs_dbsm", "dbsm"], ["rcs_m2", "m2"], ["detection_db", "contrast"], ["looks", "looks"],
     ["doppler_spread_ms", "spread"], ["blade_flash_hz", "flash"], ["ai_answer", "answer"], ["confidence", "conf"],
-    ["physics_check", "physics"], ["actual", "actual"]];
+    ["physics_check", "physics"], ["actual", "actual"], ["false_alarm", "falseAlarm"], ["ai_model", "model"], ["software", "software"]];
   const q = v => { v = v == null || v === "—" ? "" : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   const rows = [...reports].reverse().map(e => {
     const f = reportFields(e);
     if (!f.detected) f.answer = "NO DETECTION";
+    if (f.radial === "not seen") f.radial = "";
     return cols.map(([, k]) => q(f[k])).join(",");
   });
   const csv = cols.map(c => c[0]).join(",") + "\n" + rows.join("\n") + "\n";
@@ -624,8 +659,11 @@ $("scan").onclick = async () => {
   if (busy) return;
   busy = true; $("scan").disabled = true; $("scan").textContent = "Scanning…";
   $("statusdot").classList.add("busy"); $("status").textContent = "SCANNING";
+  const pending = reports.filter(x => x.hidden);            // starting a new scan reveals the previous mystery
+  for (const e of pending) await revealEntry(e);
+  if (pending.length) { renderHistory(); renderReport(); }
   hidden = selected === "mystery";
-  const target = hidden ? CLASSES[Math.floor(Math.random() * 4)] : selected;
+  const target = selected;                                    // "mystery": the server picks the type and keeps it
   blip = null;
   setStep(0); drawSignal(null, null); drawFinger(null);
   const req = fetch("/api/scan", { method: "POST", headers: { "Content-Type": "application/json" },
@@ -640,7 +678,8 @@ $("scan").onclick = async () => {
       $("verdict").innerHTML = `<div class="placeholder">NO DETECTION<br>No echo stood out clearly from noise and clutter in ${r.attempts} looks.<br>Try a stronger signal.</div>`;
       $("bars").innerHTML = ""; $("reasons").innerHTML = "<li>Like a real radar: very weak targets are sometimes not detected at all.</li>";
       ["r-range", "r-speed", "r-rcs"].forEach(id => $(id).innerHTML = "—"); $("r-kmh").textContent = "";
-      blip = null; addHistory(r); addReport(r);
+      hidden = false;                                         // missed: no answer to judge, the type is shown
+      blip = null; addReport(r);
     } else {
       blip = { b: r.report.azimuth_deg * Math.PI / 180, r: hidden ? .5 : blipRadius(r), label: "" };
       showMeasurements(r);
@@ -651,7 +690,7 @@ $("scan").onclick = async () => {
       await sleep(450);
       setStep(3); renderDecision(r);
       if (!hidden) updateBlipLabel(r); else blip.label = "TGT · ?";
-      addHistory(r); addReport(r);
+      addReport(r);
       $("scantime").textContent = `processed in ${r.time_s} s`;
       await sleep(300); setStep(4);
     }

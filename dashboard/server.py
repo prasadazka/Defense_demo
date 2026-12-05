@@ -16,6 +16,10 @@ tester whether the accepted detection really was the target ("on_target") - like
 Local only: the server listens on 127.0.0.1 (this computer), uses no internet and no
 extra packages (Python standard library + the project's own code).
 
+Mystery target: the SERVER picks the type and keeps it; the scan answer carries no truth until
+the page asks /api/reveal (Reveal button, or the next scan). So neither the page nor the
+browser's network log shows the type before Reveal.
+
 Login: a DEMO login (accounts below, shown on the login page). It shows how access control
 will look; it is not real security (passwords are in this file, sessions live in memory).
 
@@ -28,7 +32,9 @@ import argparse
 import hmac
 import json
 import secrets
+import subprocess
 import threading
+from collections import OrderedDict
 import time
 from datetime import datetime, timezone
 from http.cookies import SimpleCookie
@@ -42,13 +48,15 @@ from src.ai.data import measure_features
 from src.ai.model import RadarCNN
 from src.ai.physics import SPEED_LIMITS, apply_speed_limits, decode_speed
 from src.dataset.generate import MAX_CELL_ERROR, spectrogram_to_image
-from src.processing.measurements import doppler_spread_ms, flash_rate_hz, radial_velocity_ms
+from src.processing.measurements import doppler_spread_ms, flash_rate_hz, radial_velocity_report
 from src.processing.processing import target_contrast_db, process
 from src.simulator.radar_config import SPEED_OF_LIGHT
 from src.simulator.simulator import RadarSimulator
 from src.simulator.targets import TARGET_CLASSES, random_target
 
 EMPTY = "none"               # API only: a scene with noise and clutter but no target (false-alarm test)
+MYSTERY = "mystery"          # the server picks the type and hides it until /api/reveal
+APP_VERSION = "0.4"
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 HERE = Path(__file__).resolve().parent
@@ -74,6 +82,16 @@ SESSION_COOKIE = "abhijna_session"
 PLAIN_NAMES = {"fighter": "Fighter jet", "helicopter": "Helicopter", "drone": "Drone", "bird": "Bird"}
 
 
+def software_version() -> str:
+    """APP_VERSION plus the git commit (and '-dirty' if there are uncommitted changes), for the report."""
+    try:
+        out = subprocess.run(["git", "describe", "--always", "--dirty"], cwd=PROJECT_ROOT,
+                             capture_output=True, text=True, timeout=5).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        out = ""
+    return f"{APP_VERSION} ({out})" if out else APP_VERSION
+
+
 def detection_confirmed(res) -> bool:
     """Does the strongest range cell stand out enough to report a target? (no truth used)"""
     return (res.target_cell is not None and
@@ -90,6 +108,7 @@ class Engine:
         self.model.load_state_dict(ckpt["model_state"])
         self.model.eval()
         self.model_name = model_path.stem
+        self.software = software_version()
         self.lock = threading.Lock()          # one scan at a time (keeps the laptop responsive)
 
     def scan(self, target: str, snr_db: float, clutter: float, seed: int | None = None) -> dict:
@@ -117,9 +136,10 @@ class Engine:
                 break
         else:
             return {"detected": False, "attempts": MAX_ATTEMPTS, "true_class": target,
-                    "time_s": round(time.perf_counter() - t0, 2),
+                    "time_s": round(time.perf_counter() - t0, 2), "model": self.model_name, "software": self.software,
                     "report": {"scan_time_utc": scan_time, "azimuth_deg": round(azimuth, 1),
-                               "snr_db": snr_db, "clutter_db": cnr_db, "looks": MAX_ATTEMPTS}}
+                               "snr_db": snr_db, "clutter_setting": clutter, "clutter_db": cnr_db,
+                               "looks": MAX_ATTEMPTS}}
 
         # Truth, used only for scoring / the Reveal: was the accepted detection really the target?
         mid_range = tgt.range0 + tgt.radial_velocity * cfg.dwell_time / 2
@@ -152,16 +172,18 @@ class Engine:
         # 5. Detection report: values MEASURED from the processed data (src.processing.measurements)
         range_m = float(res.range_axis[cell])
         flash = flash_rate_hz(res.spectrogram, res.spec_freqs, res.spec_times)
+        radial = radial_velocity_report(res, cfg, speed, dr, DETECT_NOTCH_HZ)
         report = {
             "scan_time_utc": scan_time,
             "azimuth_deg": round(azimuth, 1),
             "elevation_deg": round(float(np.degrees(tgt.elevation)), 1) if target != EMPTY else None,
             "range_km": round(range_m / 1000, 2),
-            "radial_velocity_ms": round(radial_velocity_ms(res.rd_power, res.doppler_axis, cell, cfg.wavelength, DETECT_NOTCH_HZ), 1),
+            **radial,          # radial_velocity_ms (None if the body was not seen), radial_status, radial_folded_ms, range_rate_ms
             "track_speed_ms": round(speed, 1),
             "rcs_m2": round(rcs_m2, 3),
             "rcs_dbsm": round(10 * np.log10(rcs_m2), 1),
-            "snr_db": snr_db,
+            "snr_db": snr_db,                 # the slider setting (scenario), not a measurement
+            "clutter_setting": clutter,
             "clutter_db": cnr_db,
             "contrast_db": round(target_contrast_db(res.rd_power, res.doppler_axis, cell, DETECT_NOTCH_HZ), 1),
             "looks": attempt,
@@ -192,6 +214,7 @@ class Engine:
             "reasons": self._reasons(best, confidence, speed, rcs_m2),
             "report": report,
             "model": self.model_name,
+            "software": self.software,
             "time_s": round(time.perf_counter() - t0, 2),
         }
 
@@ -223,6 +246,7 @@ class Engine:
 
 def make_handler(engine: Engine):
     sessions: dict[str, str] = {}                # session token -> user name (in memory only)
+    mystery: OrderedDict[str, dict] = OrderedDict()   # scan id -> {user, true_class, on_target} (newest 1000)
 
     class Handler(BaseHTTPRequestHandler):
         def _user(self) -> str | None:
@@ -276,15 +300,34 @@ def make_handler(engine: Engine):
                 if SESSION_COOKIE in cookie:
                     sessions.pop(cookie[SESSION_COOKIE].value, None)
                 return self._json(200, {"ok": True}, f"{SESSION_COOKIE}=; Max-Age=0; Path=/")
-            if self.path != "/api/scan":
+            if self.path not in ("/api/scan", "/api/reveal"):
                 return self._send(404, b"not found", "text/plain")
-            if not self._user():
+            user = self._user()
+            if not user:
                 return self._json(401, {"error": "login required"})
             try:
                 req = self._read_json()
-                result = engine.scan(str(req.get("target", "helicopter")),
-                                     float(np.clip(float(req.get("snr_db", 10)), -5, 20)),
-                                     float(req.get("clutter", 5)))
+                if self.path == "/api/reveal":
+                    entry = mystery.get(str(req.get("scan_id", "")))
+                    if entry is None or entry["user"] != user:
+                        return self._json(404, {"error": "unknown scan"})
+                    mystery.pop(str(req["scan_id"]))
+                    return self._json(200, {"true_class": entry["true_class"], "on_target": entry["on_target"]})
+                target = str(req.get("target", "helicopter"))
+                is_mystery = target == MYSTERY
+                if is_mystery:
+                    target = secrets.choice(list(TARGET_CLASSES))
+                result = engine.scan(target, float(np.clip(float(req.get("snr_db", 10)), -5, 20)),
+                                     float(np.clip(float(req.get("clutter", 5)), 0, 10)))
+                result["mystery"] = is_mystery
+                if is_mystery and result["detected"]:
+                    # keep the truth on the server; a missed scan has no answer to judge, so it is shown at once
+                    scan_id = secrets.token_hex(8)
+                    mystery[scan_id] = {"user": user, "true_class": result.pop("true_class"),
+                                        "on_target": result.pop("on_target")}
+                    while len(mystery) > 1000:
+                        mystery.popitem(last=False)
+                    result["scan_id"] = scan_id
                 self._json(200, result)
             except (ValueError, TypeError) as e:
                 self._json(400, {"error": str(e)})

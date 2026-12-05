@@ -11,6 +11,28 @@ try hard to break it, and write down anything that looks wrong.
 - New **Detection report** (panel 10) with Export CSV: the measured values behind every answer.
 - Mystery mode hides range, speed, echo size and the reasons until Reveal.
 - Corrected in this brief: fingerprint resolution (234 Hz, not 5 Hz) and the bird fingerprint (C4).
+
+**Changes after the second test round**
+- Mystery target is now blind end to end: the **server** picks the type and keeps it. The scan response, the
+  session history and the Correct / Accuracy tally show nothing about the type until Reveal (or the next scan,
+  which reveals the previous one). Accuracy counts revealed scans only. A missed mystery scan shows its type at once
+  (there is no answer to judge).
+- Radial velocity in the report is checked before it is shown:
+  - **↻ unfolded**: Doppler readings fold above ±225 m/s. The fold is now chosen with the range rate (range
+    migration over the 0.2 s dwell) among the folds the track speed allows, so fast fighters show their true
+    approaching value instead of a folded positive one.
+  - **not seen**: if the strongest line is a burst (propeller / blade) and not a steady body line, no value is given
+    (the body is slower than ~4.5 m/s and hidden in the clutter notch, or too weak). Drones no longer show a
+    propeller speed as their radial velocity.
+  - ⚠ now allows for the tracker error: it appears only if |radial| > track speed + 3 × its error (max(2 m/s, 5 %)).
+- "Signal" is labelled as a **scenario setting**, not a measurement. The report note now says exactly which
+  values are measured, which come from the tracker and which are scenario settings.
+- Blade flash: labelled "fastest clearly repeating flash" (main **or** tail rotor, or drone propellers). The
+  periodicity threshold was raised (0.35 → 0.45): no false flash rates on fighters or birds in our check.
+- Doppler spread: labelled "this look" and described as a lower bound on blade-tip speed.
+- CSV: new columns `data` (simulated), `mystery`, `snr_set_db`, `clutter_setting_0_10`, `clutter_cnr_db`,
+  `radial_status`, `doppler_reading_ms` (before unfolding), `range_rate_ms`, `false_alarm`, `ai_model`, `software`
+  (version + git commit).
 - **Not yet fixed** (next round): confident wrong answers at weak signal, and targets that are none of the 4 types.
 
 ---
@@ -102,7 +124,7 @@ Use these to check whether what you see is physically plausible.
 | False alarm | If the accepted detection is not at the target's real range, the Reveal / truth line says **FALSE ALARM**, and the tally counts it as wrong. |
 | NOT SURE | Shown when the confidence is below 70 %. The system then reports NOT SURE instead of an answer. |
 | Physics check | Vetoes impossible answers: fighter < 50 m/s, helicopter > 120 m/s, bird > 100 m/s. It uses the measurement error, so it is a soft rule. |
-| Detection report (panel 10) | One row per scan showing how the answer was reached. **Measured from the radar signal:** range (detected cell), radial velocity (strongest Doppler bin, − = approaching), detection strength, Doppler spread and blade flash rate (from the fingerprint). **Simulated tracker:** track speed, echo size (dBsm and m²). **Simulated scenario:** azimuth, elevation. "Export CSV" saves the table for Excel. In mystery mode the giveaway values stay hidden until Reveal. |
+| Detection report (panel 10) | One row per scan showing how the answer was reached. **Measured from the radar signal:** range (detected cell), radial velocity (steady body line, − = approaching, ↻ = unfolded, "not seen" = no body line), detection strength, Doppler spread and blade flash rate (from the fingerprint). **Simulated tracker:** track speed, echo size (dBsm and m²). **Scenario settings (not measured):** azimuth, elevation, signal and clutter sliders. "Export CSV" saves the table for Excel. In mystery mode the giveaway values stay hidden until Reveal. |
 
 ---
 
@@ -160,7 +182,7 @@ End-to-end through the dashboard's own scan path (`scripts/evaluate_dashboard.py
 | C7 | Echo size per type | Is the RCS shown plausible for each type? Compare with the table in section 3. |
 | C8 | Physics check | Find scans where the badge says **"PHYSICS CHECK CORRECTED THE AI"**, usually at weak signals. Was the correction right? |
 | C9 | Confidence honesty | When the AI is wrong, is its confidence low? A wrong answer with high confidence is the most serious failure. Note each one. |
-| C10 | **Detection report** | Is \|radial velocity\| ≤ track speed (within the measurement error)? Does the helicopter blade flash rate fit C1 (main rotor ≈ 3–7 rev/s, so roughly 7–45 Hz)? Is the Doppler spread plausible? For a helicopter it should be close to the blade tip speed, 180–215 m/s. Export the CSV and check that it opens in Excel with the same values. |
+| C10 | **Detection report** | Is \|radial velocity\| ≤ track speed (within the tracker error)? Fighters are always approaching in this simulation: do they all show a negative radial velocity (↻ where unfolded)? Do hovering drones / helicopters show "not seen" rather than a propeller speed? Does the helicopter blade flash rate fit the main rotor (N or 2N × 3–7 rev/s, roughly 7–68 Hz) or the tail rotor (2 or 4 blades × 18–42 rev/s, roughly 36–170 Hz)? Is the Doppler spread at most the blade tip speed (180–215 m/s for a helicopter)? Export the CSV and check that it opens in Excel with the same values and the new columns. |
 
 ### D. Robustness
 
@@ -193,8 +215,18 @@ These are known. Report them only if they behave worse than described here.
 
 - **Simulated data only.** The dashboard model has not been tested on real radar recordings of these 4 types. Separate experiments on a public **real** 77 GHz dataset (KTH; drone / bird / human) reached 95.8 % on unseen flights. Those are different models and are **not** part of this dashboard.
 - **Azimuth is a scenario value.** The simulation runs along the line of sight only, so the azimuth does not change the echo. The scope draws the target at that azimuth and at its measured range (outer ring = 30 km). The received-signal panel shows the real part of one range cell over 400 pulses.
-- **Detection report measurements are not perfect.** In a check against the simulated truth: radial velocity within 3 m/s for 100 % of jets, 93 % of helicopters, 90 % of birds and 70 % of drones. Targets slower than the clutter notch (about 4.5 m/s radial) cannot be measured, so another line (for a drone, a propeller) is shown. The helicopter blade flash rate was within 10 % for 43–73 % (lower with heavy clutter); otherwise it shows "—" (no clear periodic flashes, e.g. a slow 2-blade rotor flashes fewer than twice in 0.2 s) or the tail-rotor rate. 3-blade drone propellers flash faster than 400 Hz, so they show "—". Doppler spread was within a few % of the true blade tip speed for helicopters and drones; for jets it reads about 1.1–2.4× and for birds about 1.5–4× the true value (leakage around the strong body line; a bird's true spread is only a few m/s).
+- **Detection report measurements are not perfect.** Check against the simulated truth (`python -m src.processing.measurements`: 60 scans per type, SNR −5 / 0 / +10 dB, dashboard clutter). Radial velocity, compared with the TRUE (unfolded) value:
+
+  | Type | Correct within 3 m/s | Wrong value shown | "not seen" |
+  |---|---|---|---|
+  | Fighter | 90 % | 2 % | 8 % |
+  | Helicopter | 74 % | 2 % | 24 % |
+  | Drone | 57 % | 2 % | 42 % |
+  | Bird | 61 % | 4 % | 35 % |
+
+  "not seen" is chosen on purpose over a wrong value: it covers targets in the clutter notch (hovering drones and helicopters, birds across the beam) and some weak bodies. Blade flash: reported for 50 % of helicopters; 34 % match the main rotor and 10 % the tail rotor (within 10 %); none for fighters and birds; 32 % of drones (2-blade props; 3-blade props flash faster than 400 Hz). Doppler spread: median ratio to the true tip speed 0.98 (helicopter), 0.97 (drone), 1.12 (jet engine blades), 2.0 (bird: leakage near the body line; a bird's true spread is only a few m/s); 26 % of helicopters show less than half the tip speed because no strong blade flash happened in that 0.2 s look.
 - **Signal strength is set directly** by the slider, not derived from range and RCS.
+- **Small margin on empty scenes.** The detection threshold is 18 dB. Our calibration saw empty scenes up to 15.0 dB; the round-2 tester saw up to 16.2 dB in 2,400 looks. No false alarm so far, but the margin is under 2 dB at heavy clutter.
 - **Birds flying across the beam are not detected.** The clutter filter removes everything with radial speed below about 4.5 m/s (300 Hz). In a check of 80 birds, those slower than this radial speed were detected 17 % of the time and all others 100 %. This is the radar's blind zone, not a random miss, so repeat looks at the same bird do not help.
 - **Confident wrong answers at weak signal** still occur (helicopter → fighter, drone → bird). A fix (confidence calibration and slower fighters in training) is planned for the next round.
 - **Speed and RCS are simulated measurements.** No multi-scan tracking is performed. They come from the true target even when the detection is a false alarm.
