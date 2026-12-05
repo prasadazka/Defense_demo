@@ -1,0 +1,32 @@
+Limited real data: 2 training flight(s) per sub-class -> 19769 training segments
+Mode: image   Dataset: kth_3class.h5   Split: measurement   Balanced sampling: 12000 per epoch
+Classes: ['drone', 'bird', 'human']
+Train 19769 / val 21480 / test 15316 images
+Model: 97,779 parameters
+
+epoch  train loss  train acc  val loss  val acc  val bal        lr   time
+    1      0.4402     82.7%    1.4988   45.9%   71.7%   1.0e-03    62s   <- saved
+    2      0.3058     88.3%    1.1864   55.8%   76.1%   1.0e-03    61s   <- saved
+    3      0.2555     90.2%    0.5166   80.3%   85.6%   1.0e-03    61s   <- saved
+    4      0.2239     92.0%    0.9569   69.6%   82.0%   1.0e-03    59s 
+    5      0.2291     91.8%    0.5518   79.3%   84.5%   1.0e-03    58s 
+    6      0.2023     92.5%    0.6070   79.3%   86.9%   5.0e-04    63s 
+    7      0.1889     93.1%    0.3688   86.8%   88.6%   5.0e-04    57s   <- saved
+    8      0.1752     93.4%    0.4502   85.0%   88.1%   5.0e-04    72s 
+    9      0.1644     94.0%    0.5091   83.4%   87.4%   5.0e-04    62s 
+   10      0.1629     93.7%    0.5862   81.0%   86.4%   2.5e-04    63s 
+   11      0.1473     94.6%    0.4508   85.4%   87.9%   2.5e-04    67s 
+   12      0.1401     94.8%    0.2777   90.2%   88.9%   2.5e-04    60s   <- saved
+   13      0.1405     95.0%    0.2069   92.5%   90.6%   2.5e-04    61s   <- saved
+   14      0.1387     94.8%    0.3133   89.4%   89.7%   2.5e-04    58s 
+   15      0.1394     94.7%    0.2517   91.3%   90.4%   2.5e-04    60s 
+   16      0.1314     95.2%    0.4357   86.8%   89.0%   1.3e-04    63s 
+   17      0.1308     95.3%    0.2598   91.2%   89.5%   1.3e-04    64s 
+   18      0.1213     95.8%    0.3478   89.0%   89.8%   1.3e-04    64s 
+
+Early stop: no improvement for 5 epochs.
+
+Best model: epoch 13, val loss 0.2069, val acc 92.5%, val balanced acc 90.6%
+Total training time: 18.6 min
+Saved model   : E:\AZKASHINE\Radar_Project\outputs\models\c3_real_2f.pt
+Saved curves  : E:\AZKASHINE\Radar_Project\outputs\figures\step2_training_c3_real_2f.png

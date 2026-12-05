@@ -1,0 +1,276 @@
+Model   : c3_sim_only.pt (mode 'image', epoch 23, val acc 92.4%)
+Dataset : kth_3class.h5   Split: measurement
+Test set: 15316 unseen images
+
+TEST ACCURACY: 57.6%  (8822/15316 correct)
+BALANCED ACCURACY (every class counts equally): 61.2%
+
+class        precision  recall     f1
+drone            97.7%   56.2%  0.713
+bird             40.6%   69.0%  0.511
+human            14.3%   58.3%  0.229
+
+Confusion matrix (rows = true, columns = predicted):
+                   drone        bird       human
+drone               6998         934        4527
+bird                 139        1017         317
+human                 24         553         807
+
+Accuracy vs range:
+    0..25  m  :  70.4%  (3433 images)
+   25..50  m  :  50.9%  (9235 images)
+   50..75  m  :  66.2%  (1365 images)
+   75..100 m  :  57.1%  (436 images)
+  100..200 m  :  65.6%  (847 images)
+
+If the AI says 'unknown' below a confidence threshold:
+  threshold 0.50: answers  95.8% of targets, accuracy of those answers  58.2%
+  threshold 0.70: answers  70.6% of targets, accuracy of those answers  60.0%
+  threshold 0.80: answers  57.2% of targets, accuracy of those answers  61.4%
+  threshold 0.90: answers  40.9% of targets, accuracy of those answers  63.9%
+  threshold 0.95: answers  28.9% of targets, accuracy of those answers  67.7%
+
+Saved: E:\AZKASHINE\Radar_Project\outputs\figures\step2_evaluation_c3_sim_only.png
+       E:\AZKASHINE\Radar_Project\outputs\figures\step2_mistakes_c3_sim_only.png
+       E:\AZKASHINE\Radar_Project\outputs\models\c3_sim_only_test_metrics.json
+
+================================================================================
+
+Model   : c3_real_1f.pt (mode 'image', epoch 4, val acc 86.0%)
+Dataset : kth_3class.h5   Split: measurement
+Test set: 15316 unseen images
+
+TEST ACCURACY: 89.6%  (13721/15316 correct)
+BALANCED ACCURACY (every class counts equally): 88.0%
+
+class        precision  recall     f1
+drone            99.5%   90.2%  0.946
+bird             49.1%   93.3%  0.643
+human            90.6%   80.4%  0.852
+
+Confusion matrix (rows = true, columns = predicted):
+                   drone        bird       human
+drone              11233        1162          64
+bird                  46        1375          52
+human                  5         266        1113
+
+Accuracy vs range:
+    0..25  m  :  90.2%  (3433 images)
+   25..50  m  :  92.0%  (9235 images)
+   50..75  m  :  80.3%  (1365 images)
+   75..100 m  :  46.3%  (436 images)
+  100..200 m  :  97.6%  (847 images)
+
+If the AI says 'unknown' below a confidence threshold:
+  threshold 0.50: answers  99.0% of targets, accuracy of those answers  90.1%
+  threshold 0.70: answers  92.2% of targets, accuracy of those answers  92.8%
+  threshold 0.80: answers  88.0% of targets, accuracy of those answers  94.2%
+  threshold 0.90: answers  82.0% of targets, accuracy of those answers  96.0%
+  threshold 0.95: answers  75.6% of targets, accuracy of those answers  97.2%
+
+Saved: E:\AZKASHINE\Radar_Project\outputs\figures\step2_evaluation_c3_real_1f.png
+       E:\AZKASHINE\Radar_Project\outputs\figures\step2_mistakes_c3_real_1f.png
+       E:\AZKASHINE\Radar_Project\outputs\models\c3_real_1f_test_metrics.json
+
+================================================================================
+
+Model   : c3_simpre_1f.pt (mode 'image', epoch 4, val acc 92.4%)
+Dataset : kth_3class.h5   Split: measurement
+Test set: 15316 unseen images
+
+TEST ACCURACY: 93.8%  (14367/15316 correct)
+BALANCED ACCURACY (every class counts equally): 90.8%
+
+class        precision  recall     f1
+drone            99.0%   95.0%  0.970
+bird             64.5%   90.5%  0.753
+human            92.2%   86.8%  0.894
+
+Confusion matrix (rows = true, columns = predicted):
+                   drone        bird       human
+drone              11832         589          38
+bird                  76        1333          64
+human                 38         144        1202
+
+Accuracy vs range:
+    0..25  m  :  96.2%  (3433 images)
+   25..50  m  :  94.9%  (9235 images)
+   50..75  m  :  88.1%  (1365 images)
+   75..100 m  :  62.2%  (436 images)
+  100..200 m  :  97.3%  (847 images)
+
+If the AI says 'unknown' below a confidence threshold:
+  threshold 0.50: answers  99.5% of targets, accuracy of those answers  94.1%
+  threshold 0.70: answers  94.7% of targets, accuracy of those answers  95.9%
+  threshold 0.80: answers  91.6% of targets, accuracy of those answers  96.8%
+  threshold 0.90: answers  86.2% of targets, accuracy of those answers  97.9%
+  threshold 0.95: answers  80.3% of targets, accuracy of those answers  98.6%
+
+Saved: E:\AZKASHINE\Radar_Project\outputs\figures\step2_evaluation_c3_simpre_1f.png
+       E:\AZKASHINE\Radar_Project\outputs\figures\step2_mistakes_c3_simpre_1f.png
+       E:\AZKASHINE\Radar_Project\outputs\models\c3_simpre_1f_test_metrics.json
+
+================================================================================
+
+Model   : c3_real_2f.pt (mode 'image', epoch 13, val acc 92.5%)
+Dataset : kth_3class.h5   Split: measurement
+Test set: 15316 unseen images
+
+TEST ACCURACY: 94.7%  (14508/15316 correct)
+BALANCED ACCURACY (every class counts equally): 91.5%
+
+class        precision  recall     f1
+drone            99.5%   96.0%  0.977
+bird             69.9%   89.3%  0.784
+human            87.4%   89.0%  0.882
+
+Confusion matrix (rows = true, columns = predicted):
+                   drone        bird       human
+drone              11960         431          68
+bird                  48        1316         109
+human                 16         136        1232
+
+Accuracy vs range:
+    0..25  m  :  96.5%  (3433 images)
+   25..50  m  :  96.3%  (9235 images)
+   50..75  m  :  90.1%  (1365 images)
+   75..100 m  :  63.5%  (436 images)
+  100..200 m  :  94.1%  (847 images)
+
+If the AI says 'unknown' below a confidence threshold:
+  threshold 0.50: answers  99.7% of targets, accuracy of those answers  94.8%
+  threshold 0.70: answers  96.6% of targets, accuracy of those answers  96.2%
+  threshold 0.80: answers  94.5% of targets, accuracy of those answers  96.9%
+  threshold 0.90: answers  91.4% of targets, accuracy of those answers  97.7%
+  threshold 0.95: answers  88.1% of targets, accuracy of those answers  98.4%
+
+Saved: E:\AZKASHINE\Radar_Project\outputs\figures\step2_evaluation_c3_real_2f.png
+       E:\AZKASHINE\Radar_Project\outputs\figures\step2_mistakes_c3_real_2f.png
+       E:\AZKASHINE\Radar_Project\outputs\models\c3_real_2f_test_metrics.json
+
+================================================================================
+
+Model   : c3_simpre_2f.pt (mode 'image', epoch 13, val acc 95.1%)
+Dataset : kth_3class.h5   Split: measurement
+Test set: 15316 unseen images
+
+TEST ACCURACY: 96.1%  (14724/15316 correct)
+BALANCED ACCURACY (every class counts equally): 92.4%
+
+class        precision  recall     f1
+drone            99.2%   97.6%  0.984
+bird             81.3%   85.7%  0.835
+human            86.5%   93.9%  0.901
+
+Confusion matrix (rows = true, columns = predicted):
+                   drone        bird       human
+drone              12162         218          79
+bird                  87        1263         123
+human                 13          72        1299
+
+Accuracy vs range:
+    0..25  m  :  96.6%  (3433 images)
+   25..50  m  :  97.5%  (9235 images)
+   50..75  m  :  91.6%  (1365 images)
+   75..100 m  :  73.4%  (436 images)
+  100..200 m  :  98.0%  (847 images)
+
+If the AI says 'unknown' below a confidence threshold:
+  threshold 0.50: answers  99.7% of targets, accuracy of those answers  96.3%
+  threshold 0.70: answers  96.9% of targets, accuracy of those answers  97.4%
+  threshold 0.80: answers  94.9% of targets, accuracy of those answers  98.0%
+  threshold 0.90: answers  91.7% of targets, accuracy of those answers  98.8%
+  threshold 0.95: answers  88.1% of targets, accuracy of those answers  99.2%
+
+Saved: E:\AZKASHINE\Radar_Project\outputs\figures\step2_evaluation_c3_simpre_2f.png
+       E:\AZKASHINE\Radar_Project\outputs\figures\step2_mistakes_c3_simpre_2f.png
+       E:\AZKASHINE\Radar_Project\outputs\models\c3_simpre_2f_test_metrics.json
+
+================================================================================
+
+Model   : kth3_strict.pt (mode 'image', epoch 8, val acc 94.6%)
+Dataset : kth_3class.h5   Split: measurement
+Test set: 15316 unseen images
+
+TEST ACCURACY: 95.8%  (14667/15316 correct)
+BALANCED ACCURACY (every class counts equally): 93.5%
+
+class        precision  recall     f1
+drone            99.6%   96.7%  0.981
+bird             78.8%   88.3%  0.833
+human            84.2%   95.7%  0.896
+
+Confusion matrix (rows = true, columns = predicted):
+                   drone        bird       human
+drone              12042         295         122
+bird                  45        1301         127
+human                  5          55        1324
+
+Accuracy vs range:
+    0..25  m  :  96.3%  (3433 images)
+   25..50  m  :  96.7%  (9235 images)
+   50..75  m  :  91.3%  (1365 images)
+   75..100 m  :  81.4%  (436 images)
+  100..200 m  :  97.8%  (847 images)
+
+If the AI says 'unknown' below a confidence threshold:
+  threshold 0.50: answers  99.7% of targets, accuracy of those answers  95.9%
+  threshold 0.70: answers  95.8% of targets, accuracy of those answers  97.3%
+  threshold 0.80: answers  93.1% of targets, accuracy of those answers  97.9%
+  threshold 0.90: answers  88.5% of targets, accuracy of those answers  98.6%
+  threshold 0.95: answers  82.9% of targets, accuracy of those answers  99.1%
+
+Saved: E:\AZKASHINE\Radar_Project\outputs\figures\step2_evaluation_kth3_strict.png
+       E:\AZKASHINE\Radar_Project\outputs\figures\step2_mistakes_kth3_strict.png
+       E:\AZKASHINE\Radar_Project\outputs\models\kth3_strict_test_metrics.json
+
+================================================================================
+
+Model   : c3_simpre_all.pt (mode 'image', epoch 8, val acc 95.3%)
+Dataset : kth_3class.h5   Split: measurement
+Test set: 15316 unseen images
+
+TEST ACCURACY: 96.1%  (14724/15316 correct)
+BALANCED ACCURACY (every class counts equally): 92.8%
+
+class        precision  recall     f1
+drone            99.4%   97.5%  0.984
+bird             79.9%   86.5%  0.831
+human            87.0%   94.4%  0.906
+
+Confusion matrix (rows = true, columns = predicted):
+                   drone        bird       human
+drone              12143         269          47
+bird                  51        1274         148
+human                 25          52        1307
+
+Accuracy vs range:
+    0..25  m  :  97.1%  (3433 images)
+   25..50  m  :  97.0%  (9235 images)
+   50..75  m  :  92.9%  (1365 images)
+   75..100 m  :  79.6%  (436 images)
+  100..200 m  :  96.5%  (847 images)
+
+If the AI says 'unknown' below a confidence threshold:
+  threshold 0.50: answers  99.6% of targets, accuracy of those answers  96.3%
+  threshold 0.70: answers  96.5% of targets, accuracy of those answers  97.6%
+  threshold 0.80: answers  94.3% of targets, accuracy of those answers  98.1%
+  threshold 0.90: answers  90.6% of targets, accuracy of those answers  98.8%
+  threshold 0.95: answers  86.2% of targets, accuracy of those answers  99.2%
+
+Saved: E:\AZKASHINE\Radar_Project\outputs\figures\step2_evaluation_c3_simpre_all.png
+       E:\AZKASHINE\Radar_Project\outputs\figures\step2_mistakes_c3_simpre_all.png
+       E:\AZKASHINE\Radar_Project\outputs\models\c3_simpre_all_test_metrics.json
+
+================================================================================
+
+model                       mode       test acc
+c3_sim_only.pt              image         57.6%
+c3_real_1f.pt               image         89.6%
+c3_simpre_1f.pt             image         93.8%
+c3_real_2f.pt               image         94.7%
+c3_simpre_2f.pt             image         96.1%
+kth3_strict.pt              image         95.8%
+c3_simpre_all.pt            image         96.1%
+
+Comparison figure: E:\AZKASHINE\Radar_Project\outputs\figures\step2_model_comparison.png

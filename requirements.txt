@@ -1,0 +1,8 @@
+numpy>=1.26
+scipy>=1.11
+matplotlib>=3.8
+pyyaml>=6.0
+tqdm>=4.66
+h5py>=3.10
+# Step 2 (AI). CPU build: pip install torch --index-url https://download.pytorch.org/whl/cpu
+torch>=2.2

@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ABHIJNA — choose a theme</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #2b2f36; color: #e9eef7; font-family: "Segoe UI", system-ui, sans-serif; padding: 28px; }
+  .page-title { font: 700 22px "Bahnschrift", "Segoe UI", sans-serif; letter-spacing: .2em; margin-bottom: 4px; }
+  .page-sub { color: #aab3c2; font-size: 13px; margin-bottom: 24px; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(560px, 1fr)); gap: 28px; }
+  @media (max-width: 1250px) { .grid { grid-template-columns: 1fr; } }
+
+  .option-label { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+  .option-label .letter { font: 700 26px "Bahnschrift", sans-serif; color: #fff; background: #11151b; border-radius: 4px; padding: 0 10px; }
+  .option-label .name { font: 700 17px "Bahnschrift", sans-serif; letter-spacing: .18em; text-transform: uppercase; }
+  .option-label .desc { color: #aab3c2; font-size: 13px; }
+
+  /* ---------- one theme card (all colours come from the theme variables) ---------- */
+  .card { background: var(--bg); color: var(--text); border-radius: var(--radius); overflow: hidden;
+          box-shadow: 0 10px 30px #0006; font-family: var(--font); border: 1px solid var(--line); }
+  .stripe { height: 4px; background: linear-gradient(90deg, #ff9933 0 33.3%, #f6f3ea 33.3% 66.6%, #138808 66.6%); }
+  .hdr { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--hdr); border-bottom: 1px solid var(--line); }
+  .hdr svg { width: 38px; height: 38px; flex: none; }
+  .hdr h1 { font: 700 19px var(--head); letter-spacing: .3em; color: var(--title); }
+  .hdr h1 em { font-style: normal; color: var(--accent); }
+  .hdr .deva { font: 600 13px "Nirmala UI", "Mangal", sans-serif; color: var(--detail); letter-spacing: .03em; margin-left: 8px; }
+  .hdr .sub { font: 500 10px var(--head); letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+  .hdr .grow { flex: 1; }
+  .pill { font: 600 10px var(--mono); letter-spacing: .14em; padding: 5px 9px; border: 1px solid var(--line); border-radius: var(--radius-s);
+          color: var(--muted); background: var(--panel); display: flex; align-items: center; gap: 6px; }
+  .pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+
+  .body { display: grid; grid-template-columns: 200px 1fr; gap: 14px; padding: 14px 16px 16px; position: relative;
+          background: var(--texture, none); }
+  .pnl { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-s); padding: 10px 12px; }
+  .pnl.hud::before, .pnl.hud::after { content: ""; position: absolute; width: 10px; height: 10px; border: 2px solid var(--accent); }
+  .pnl.hud::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
+  .pnl.hud::after { bottom: -1px; right: -1px; border-left: 0; border-top: 0; }
+  .pnl.arch { border-top-left-radius: 60px 22px; border-top-right-radius: 60px 22px; border-top: 2px solid var(--detail); }
+  .pnl h3 { font: 600 10px var(--head); letter-spacing: .22em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+
+  .scope { width: 100%; aspect-ratio: 1; display: block; }
+  .sweep { transform-origin: 100px 100px; animation: spin 4s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .targets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+  .t { text-align: center; padding: 6px 2px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--panel-2);
+       font: 600 9px var(--head); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .t.on { border-color: var(--accent); color: var(--title); box-shadow: inset 0 -2px 0 var(--accent); }
+
+  .right { display: grid; gap: 10px; align-content: start; }
+  .verdict { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; }
+  .verdict .k { font: 600 10px var(--head); letter-spacing: .25em; color: var(--muted); text-transform: uppercase; }
+  .verdict .cls { font: 700 28px var(--head); letter-spacing: .12em; color: var(--title); line-height: 1.1; }
+  .verdict .conf { font: 600 12px var(--mono); color: var(--ok); letter-spacing: .08em; }
+  .verdict .ok { font: 600 9px var(--mono); letter-spacing: .1em; color: var(--ok); border: 1px solid var(--ok); border-radius: var(--radius-s);
+                 padding: 3px 6px; margin-top: 6px; display: inline-block; opacity: .9; }
+  .verdict svg { width: 70px; height: 46px; fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+
+  .bars { display: grid; gap: 6px; }
+  .bar { display: grid; grid-template-columns: 74px 1fr 34px; gap: 8px; align-items: center; font: 600 9.5px var(--head);
+         letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .bar div { height: 7px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 2px; overflow: hidden; }
+  .bar div span { display: block; height: 100%; background: var(--bar); }
+  .bar.top { color: var(--title); }
+  .bar.top div span { background: var(--accent); }
+  .bar b { font: 600 10px var(--mono); text-align: right; color: var(--text); }
+
+  .finger { width: 100%; height: 70px; display: block; border-radius: 2px; border: 1px solid var(--line); }
+  .readouts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .ro { border: 1px solid var(--line); border-radius: var(--radius-s); padding: 5px 8px; background: var(--panel-2); }
+  .ro .k { font: 600 8.5px var(--head); letter-spacing: .18em; color: var(--muted); text-transform: uppercase; }
+  .ro .v { font: 600 15px var(--mono); color: var(--title); }
+  .ro .v small { font-size: 9px; color: var(--muted); margin-left: 2px; }
+
+  .btn { margin-top: 10px; width: 100%; padding: 8px; border: 0; border-radius: var(--radius-s); font: 700 11px var(--head);
+         letter-spacing: .28em; text-transform: uppercase; color: var(--btn-text); background: var(--btn); }
+
+  .foot { display: flex; justify-content: space-between; align-items: center; padding: 7px 16px; border-top: 1px solid var(--line);
+          font: 9.5px var(--mono); letter-spacing: .12em; color: var(--muted); background: var(--hdr); }
+  .motif { width: 150px; height: 12px; }
+
+  .swatches { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .swatches span { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #aab3c2; }
+  .swatches i { width: 16px; height: 16px; border-radius: 3px; border: 1px solid #ffffff30; }
+  .why { color: #c9d0db; font-size: 12.5px; margin-top: 6px; line-height: 1.5; }
+
+  /* ---------- the four themes ---------- */
+  .A { --bg:#060b17; --hdr:#0a1326; --panel:#0d1628; --panel-2:#111c33; --line:#1f2e4d; --text:#e9eef7; --title:#f6f3ea; --muted:#8b9ab8;
+       --accent:#ff9933; --ok:#22b04f; --radar:#4058d6; --detail:#d8b25a; --bar:#2a3b60; --btn:linear-gradient(180deg,#ffad55,#ff9933 60%,#c96f12); --btn-text:#1a1003;
+       --scope-bg:#050a16; --ring:#2a3b60; --font:"Segoe UI",sans-serif; --head:"Bahnschrift","Segoe UI",sans-serif; --mono:Consolas,monospace;
+       --radius:6px; --radius-s:3px;
+       --texture: linear-gradient(#1c2a4740 1px, transparent 1px) 0 0/24px 24px, linear-gradient(90deg,#1c2a4740 1px, transparent 1px) 0 0/24px 24px; }
+  .B { --bg:#15180f; --hdr:#1c2014; --panel:#22271a; --panel-2:#2a3020; --line:#3d4630; --text:#e6e2cf; --title:#f1ecd5; --muted:#a39f86;
+       --accent:#e0a23a; --ok:#8cc45a; --radar:#6fd36a; --detail:#c8b27a; --bar:#4a5438; --btn:linear-gradient(180deg,#e8b053,#c98a26); --btn-text:#1a1405;
+       --scope-bg:#0b1208; --ring:#2f4a27; --font:"Segoe UI",sans-serif; --head:"Bahnschrift SemiBold Condensed","Bahnschrift","Arial Narrow",sans-serif; --mono:Consolas,monospace;
+       --radius:2px; --radius-s:1px;
+       --texture: repeating-linear-gradient(45deg, #ffffff05 0 2px, transparent 2px 9px); }
+  .C { --bg:#170a12; --hdr:#22101b; --panel:#2a1222; --panel-2:#33182a; --line:#552a42; --text:#f3e6dc; --title:#fff3e2; --muted:#c09fac;
+       --accent:#e8b85c; --ok:#4cbf78; --radar:#e8b85c; --detail:#e8b85c; --bar:#5a2c47; --btn:linear-gradient(180deg,#e2563a,#b8331f); --btn-text:#fff3e2;
+       --scope-bg:#12060d; --ring:#5a2c47; --font:"Segoe UI",sans-serif; --head:"Cambria","Georgia",serif; --mono:Consolas,monospace;
+       --radius:10px; --radius-s:6px;
+       --texture: radial-gradient(circle at 50% 50%, #e8b85c10 1.5px, transparent 2px) 0 0/22px 22px; }
+  .D { --bg:#eef1f5; --hdr:#ffffff; --panel:#ffffff; --panel-2:#f4f6f9; --line:#cfd7e3; --text:#1c2738; --title:#0b2a5b; --muted:#5f6f87;
+       --accent:#e8801f; --ok:#138808; --radar:#0b2a5b; --detail:#b48a2c; --bar:#c5d0e0; --btn:linear-gradient(180deg,#123a7a,#0b2a5b); --btn-text:#ffffff;
+       --scope-bg:#f7f9fc; --ring:#b9c5d8; --font:"Segoe UI",sans-serif; --head:"Bahnschrift","Segoe UI",sans-serif; --mono:Consolas,monospace;
+       --radius:8px; --radius-s:4px; --texture:none; }
+</style>
+</head>
+<body>
+  <div class="page-title">ABHIJNA — CHOOSE A THEME</div>
+  <div class="page-sub">Same dashboard, four looks. Sample values only. All themes work offline (Windows built-in fonts).</div>
+  <div class="grid" id="grid"></div>
+
+<script>
+const THEMES = [
+  { id: "A", name: "Night Command", hud: true,  arch: false,
+    desc: "Dark operations room, saffron highlights",
+    why: "Looks like a real radar console at night. Tricolour stripe, 24-spoke radar wheel, saffron action colour. Strong 'defence' feel.",
+    sw: ["#060b17", "#ff9933", "#f6f3ea", "#22b04f", "#4058d6", "#d8b25a"],
+    cmap: [[0,[5,9,20]],[.3,[40,60,180]],[.55,[34,176,79]],[.8,[255,153,51]],[1,[255,248,230]]] },
+  { id: "B", name: "Army Field", hud: true, arch: false,
+    desc: "Olive and khaki, field equipment",
+    why: "Inspired by Army field equipment: olive, khaki, green radar phosphor, condensed stencil-like letters. Rugged and practical.",
+    sw: ["#15180f", "#e0a23a", "#c8b27a", "#8cc45a", "#6fd36a", "#f1ecd5"],
+    cmap: [[0,[8,12,6]],[.35,[30,80,30]],[.65,[110,210,100]],[.85,[224,162,58]],[1,[250,245,220]]] },
+  { id: "C", name: "Royal Heritage", hud: false, arch: true,
+    desc: "Deep maroon, temple gold, arch frames",
+    why: "Indian heritage feel: maroon like palace walls, temple gold, kumkum-red button, arch-shaped panels and serif letters. Elegant, most 'cultural'.",
+    sw: ["#170a12", "#e8b85c", "#e2563a", "#4cbf78", "#fff3e2", "#552a42"],
+    cmap: [[0,[18,6,13]],[.35,[90,30,70]],[.6,[200,70,50]],[.82,[232,184,92]],[1,[255,246,225]]] },
+  { id: "D", name: "Daylight Briefing", hud: false, arch: false,
+    desc: "Light, navy and saffron, projector-friendly",
+    why: "Clean white with navy blue (like naval / ceremonial uniforms) and saffron. Easiest to read on a projector in a bright meeting room.",
+    sw: ["#eef1f5", "#0b2a5b", "#e8801f", "#138808", "#ffffff", "#b48a2c"],
+    cmap: [[0,[247,249,252]],[.3,[180,200,230]],[.55,[40,90,170]],[.8,[11,42,91]],[1,[232,128,31]]] },
+];
+
+const HELI = "M4 6 H40 M22 6 V11 M14 11 H28 Q34 11 34 17 Q34 22 27 22 H16 Q10 22 10 16 Q10 11 14 11 Z M27 17 H42 M42 13 V21 M14 25 H30 M18 22 V25 M26 22 V25";
+
+function spokes(cx, cy, r, n) {
+  let s = "";
+  for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI; s += `<line x1="${cx}" y1="${cy}" x2="${(cx + r * Math.sin(a)).toFixed(1)}" y2="${(cy - r * Math.cos(a)).toFixed(1)}"/>`; }
+  return s;
+}
+function petals(cx, cy, r) {
+  let s = "";
+  for (let i = 0; i < 12; i++) s += `<ellipse cx="${cx}" cy="${cy - r * 0.33}" rx="${r * 0.08}" ry="${r * 0.25}" transform="rotate(${i * 30} ${cx} ${cy})"/>`;
+  return s;
+}
+
+function card(t) {
+  const probs = [["Fighter", 2], ["Helicopter", 97], ["Drone", 1], ["Bird", 0]];
+  return `
+  <div>
+    <div class="option-label"><span class="letter">${t.id}</span><span class="name">${t.name}</span><span class="desc">${t.desc}</span></div>
+    <div class="card ${t.id}">
+      <div class="stripe"></div>
+      <div class="hdr">
+        <svg viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="46" fill="var(--panel)" stroke="var(--detail)" stroke-width="3"/>
+          <g stroke="var(--radar)" stroke-width="1.2" opacity=".8">${spokes(50, 50, 46, 24)}</g>
+          <path d="M50 50 L50 4 A46 46 0 0 1 89.8 27 Z" fill="var(--accent)" opacity=".55"/>
+          <circle cx="50" cy="50" r="6" fill="var(--radar)" stroke="var(--title)" stroke-width="1.5"/>
+        </svg>
+        <div>
+          <h1>ABHI<em>JNA</em><span class="deva">अभिज्ञा</span></h1>
+          <div class="sub">AI Radar Target Recognition</div>
+        </div>
+        <div class="grow"></div>
+        <div class="pill"><i></i>SYSTEM READY</div>
+      </div>
+      <div class="body">
+        <div>
+          <div class="pnl ${t.hud ? "hud" : ""} ${t.arch ? "arch" : ""}">
+            <h3>Radar scope</h3>
+            <svg class="scope" viewBox="0 0 200 200">
+              <defs><radialGradient id="g${t.id}"><stop offset="0" stop-color="var(--accent)" stop-opacity=".0"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".5"/></radialGradient></defs>
+              <circle cx="100" cy="100" r="94" fill="var(--scope-bg)"/>
+              <g fill="none" stroke="var(--detail)" stroke-width="1" opacity=".18">${petals(100, 100, 94)}</g>
+              <g stroke="var(--radar)" stroke-width=".6" opacity=".45">${spokes(100, 100, 94, 24)}</g>
+              <g fill="none" stroke="var(--ring)" stroke-width="1">
+                <circle cx="100" cy="100" r="23.5"/><circle cx="100" cy="100" r="47"/><circle cx="100" cy="100" r="70.5"/>
+              </g>
+              <circle cx="100" cy="100" r="94" fill="none" stroke="var(--detail)" stroke-width="2.5"/>
+              <g class="sweep">
+                <path d="M100 100 L100 6 A94 94 0 0 1 166.5 33.5 Z" fill="url(#g${t.id})"/>
+                <line x1="100" y1="100" x2="166.5" y2="33.5" stroke="var(--accent)" stroke-width="2"/>
+              </g>
+              <circle cx="148" cy="66" r="5" fill="var(--ok)"/>
+              <rect x="138" y="56" width="20" height="20" fill="none" stroke="var(--title)" stroke-width="1.2"/>
+              <circle cx="100" cy="100" r="5" fill="var(--radar)"/>
+            </svg>
+            <div class="targets"><div class="t">Jet</div><div class="t on">Heli</div><div class="t">Drone</div><div class="t">Bird</div></div>
+            <button class="btn">▶ Scan</button>
+          </div>
+        </div>
+        <div class="right">
+          <div class="pnl ${t.hud ? "hud" : ""} ${t.arch ? "arch" : ""}">
+            <h3>AI decision</h3>
+            <div class="verdict">
+              <div>
+                <div class="k">Identified as</div>
+                <div class="cls">HELICOPTER</div>
+                <div class="conf">CONFIDENCE 97%</div>
+                <span class="ok">✔ PHYSICS CHECK PASSED</span>
+              </div>
+              <svg viewBox="0 0 44 30"><path d="${HELI}"/></svg>
+            </div>
+          </div>
+          <div class="pnl ${t.hud ? "hud" : ""}">
+            <h3>All possibilities</h3>
+            <div class="bars">${probs.map(([n, p]) => `<div class="bar ${p === 97 ? "top" : ""}"><span>${n}</span><div><span style="width:${p}%"></span></div><b>${p}%</b></div>`).join("")}</div>
+          </div>
+          <div class="pnl ${t.hud ? "hud" : ""}">
+            <h3>Target fingerprint</h3>
+            <canvas class="finger" width="600" height="140" data-theme="${t.id}"></canvas>
+          </div>
+          <div class="readouts">
+            <div class="ro"><div class="k">Range</div><div class="v">4.2<small>km</small></div></div>
+            <div class="ro"><div class="k">Speed</div><div class="v">42<small>m/s</small></div></div>
+            <div class="ro"><div class="k">Echo size</div><div class="v">12<small>m²</small></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="foot">
+        <span>DEMONSTRATOR • SIMULATED DATA</span>
+        <svg class="motif" viewBox="0 0 150 12"><defs><pattern id="m${t.id}" width="15" height="12" patternUnits="userSpaceOnUse">
+          <path d="M0 6 L3.75 2 L7.5 6 L3.75 10 Z" fill="none" stroke="var(--detail)" stroke-width=".9"/><circle cx="11.25" cy="6" r="1.5" fill="var(--accent)"/></pattern></defs>
+          <rect width="150" height="12" fill="url(#m${t.id})"/></svg>
+      </div>
+    </div>
+    <div class="swatches">${t.sw.map(c => `<span><i style="background:${c}"></i>${c}</span>`).join("")}</div>
+    <p class="why">${t.why}</p>
+  </div>`;
+}
+
+document.getElementById("grid").innerHTML = THEMES.map(card).join("");
+
+/* illustrative helicopter fingerprint in each theme's colours */
+function cmapFn(stops) {
+  return v => {
+    v = Math.max(0, Math.min(1, v));
+    for (let i = 1; i < stops.length; i++) if (v <= stops[i][0]) {
+      const [a, ca] = stops[i - 1], [b, cb] = stops[i], t = (v - a) / (b - a);
+      return ca.map((c, k) => Math.round(c + t * (cb[k] - c)));
+    }
+    return stops[stops.length - 1][1];
+  };
+}
+document.querySelectorAll("canvas.finger").forEach(cv => {
+  const th = THEMES.find(t => t.id === cv.dataset.theme), cm = cmapFn(th.cmap);
+  const g = cv.getContext("2d"), W = cv.width, H = cv.height, img = g.createImageData(W, H);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) {
+    const t = x / W, f = (H / 2 - y) / (H / 2);
+    let v = rnd() * 0.35 + Math.exp(-Math.pow((f - 0.1) / 0.05, 2));
+    v += 0.9 * Math.exp(-Math.pow(((t * 9) % 1 - 0.5) / 0.03, 2)) * Math.exp(-Math.pow((f - 0.1) / 0.8, 2));
+    v += 0.35 * Math.exp(-Math.pow((f - 0.1 - 0.3 * Math.sin(2 * Math.PI * 14 * t)) / 0.05, 2));
+    const [r, gg, b] = cm(v * 0.85), i = (y * W + x) * 4;
+    img.data[i] = r; img.data[i + 1] = gg; img.data[i + 2] = b; img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+Initialised from c3_sim_only.pt (trained on sim77_3class.h5)
+Limited real data: 2 training flight(s) per sub-class -> 19769 training segments
+Mode: image   Dataset: kth_3class.h5   Split: measurement   Balanced sampling: 12000 per epoch
+Classes: ['drone', 'bird', 'human']
+Train 19769 / val 21480 / test 15316 images
+Model: 97,779 parameters
+
+epoch  train loss  train acc  val loss  val acc  val bal        lr   time
+    1      0.5359     82.3%    0.3982   83.1%   85.7%   3.0e-04    62s   <- saved
+    2      0.3282     87.8%    0.2189   91.3%   87.5%   3.0e-04    71s   <- saved
+    3      0.2813     89.6%    0.2333   90.9%   89.9%   3.0e-04    62s 
+    4      0.2438     91.1%    0.1800   93.3%   90.5%   3.0e-04    60s   <- saved
+    5      0.2323     91.8%    0.2160   91.7%   90.1%   3.0e-04    63s 
+    6      0.2101     92.9%    0.1616   93.8%   91.9%   3.0e-04    60s   <- saved
+    7      0.2068     92.3%    0.1653   93.3%   91.5%   3.0e-04    69s 
+    8      0.1930     93.0%    0.3249   88.0%   89.9%   3.0e-04    59s 
+    9      0.1757     93.6%    0.1941   93.0%   90.3%   1.5e-04    63s 
+   10      0.1717     93.7%    0.1530   94.3%   91.4%   1.5e-04    63s   <- saved
+   11      0.1633     94.2%    0.1631   93.8%   91.2%   1.5e-04    65s 
+   12      0.1562     94.3%    0.1371   94.7%   91.9%   1.5e-04    65s   <- saved
+   13      0.1551     94.4%    0.1291   95.1%   91.6%   1.5e-04    66s   <- saved
+   14      0.1535     94.5%    0.1332   94.9%   91.7%   1.5e-04    61s 
+   15      0.1528     94.5%    0.1380   94.9%   91.5%   1.5e-04    62s 
+   16      0.1433     94.8%    0.1897   93.1%   91.0%   7.5e-05    63s 
+   17      0.1447     94.7%    0.1466   94.6%   90.7%   7.5e-05    63s 
+   18      0.1384     95.1%    0.1642   94.1%   91.2%   7.5e-05    61s 
+
+Early stop: no improvement for 5 epochs.
+
+Best model: epoch 13, val loss 0.1291, val acc 95.1%, val balanced acc 91.6%
+Total training time: 19.0 min
+Saved model   : E:\AZKASHINE\Radar_Project\outputs\models\c3_simpre_2f.pt
+Saved curves  : E:\AZKASHINE\Radar_Project\outputs\figures\step2_training_c3_simpre_2f.png

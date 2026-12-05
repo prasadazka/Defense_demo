@@ -1,0 +1,123 @@
+Model   : radar_image_v2.pt (mode 'image', epoch 18, val acc 97.2%)
+Dataset : dataset_v2.h5
+Test set: 600 unseen images
+
+TEST ACCURACY: 95.5%  (573/600 correct)
+
+class        precision  recall     f1
+fighter          93.3%   93.3%  0.933
+helicopter       97.3%   96.0%  0.966
+drone           100.0%   97.3%  0.986
+bird             91.7%   95.3%  0.935
+
+Confusion matrix (rows = true, columns = predicted):
+                 fighter  helicopter       drone        bird
+fighter              140           0           0          10
+helicopter             5         144           0           1
+drone                  0           2         146           2
+bird                   5           2           0         143
+
+Accuracy vs SNR:
+   -5..0   dB :  84.4%  (109 images)
+    0..5   dB :  97.5%  (120 images)
+    5..10  dB :  97.4%  (114 images)
+   10..15  dB :  97.7%  (129 images)
+   15..20  dB :  99.2%  (128 images)
+
+If the AI says 'unknown' below a confidence threshold:
+  threshold 0.50: answers  96.5% of targets, accuracy of those answers  97.8%
+  threshold 0.70: answers  91.5% of targets, accuracy of those answers  99.3%
+  threshold 0.80: answers  88.7% of targets, accuracy of those answers  99.4%
+  threshold 0.90: answers  81.5% of targets, accuracy of those answers 100.0%
+  threshold 0.95: answers  76.8% of targets, accuracy of those answers 100.0%
+
+Saved: E:\AZKASHINE\Radar_Project\outputs\figures\step2_evaluation_radar_image_v2.png
+       E:\AZKASHINE\Radar_Project\outputs\figures\step2_mistakes_radar_image_v2.png
+       E:\AZKASHINE\Radar_Project\outputs\models\radar_image_v2_test_metrics.json
+
+================================================================================
+
+Model   : radar_features_v2.pt (mode 'features', epoch 30, val acc 85.2%)
+Dataset : dataset_v2.h5
+Test set: 600 unseen images
+
+TEST ACCURACY: 84.5%  (507/600 correct)
+
+class        precision  recall     f1
+fighter          96.7%   97.3%  0.970
+helicopter       97.3%   96.7%  0.970
+drone            72.6%   70.7%  0.716
+bird             71.4%   73.3%  0.724
+
+Confusion matrix (rows = true, columns = predicted):
+                 fighter  helicopter       drone        bird
+fighter              146           4           0           0
+helicopter             5         145           0           0
+drone                  0           0         106          44
+bird                   0           0          40         110
+
+Accuracy vs SNR:
+   -5..0   dB :  86.2%  (109 images)
+    0..5   dB :  84.2%  (120 images)
+    5..10  dB :  83.3%  (114 images)
+   10..15  dB :  86.0%  (129 images)
+   15..20  dB :  82.8%  (128 images)
+
+If the AI says 'unknown' below a confidence threshold:
+  threshold 0.50: answers  99.7% of targets, accuracy of those answers  84.4%
+  threshold 0.70: answers  50.8% of targets, accuracy of those answers  98.7%
+  threshold 0.80: answers  37.3% of targets, accuracy of those answers 100.0%
+  threshold 0.90: answers  20.8% of targets, accuracy of those answers 100.0%
+  threshold 0.95: answers   6.3% of targets, accuracy of those answers 100.0%
+
+Saved: E:\AZKASHINE\Radar_Project\outputs\figures\step2_evaluation_radar_features_v2.png
+       E:\AZKASHINE\Radar_Project\outputs\figures\step2_mistakes_radar_features_v2.png
+       E:\AZKASHINE\Radar_Project\outputs\models\radar_features_v2_test_metrics.json
+
+================================================================================
+
+Model   : radar_both_v2.pt (mode 'both', epoch 24, val acc 98.5%)
+Dataset : dataset_v2.h5
+Test set: 600 unseen images
+
+TEST ACCURACY: 98.3%  (590/600 correct)
+
+class        precision  recall     f1
+fighter          96.7%   98.0%  0.974
+helicopter       98.0%   96.7%  0.973
+drone           100.0%   98.7%  0.993
+bird             98.7%  100.0%  0.993
+
+Confusion matrix (rows = true, columns = predicted):
+                 fighter  helicopter       drone        bird
+fighter              147           3           0           0
+helicopter             5         145           0           0
+drone                  0           0         148           2
+bird                   0           0           0         150
+
+Accuracy vs SNR:
+   -5..0   dB :  90.8%  (109 images)
+    0..5   dB : 100.0%  (120 images)
+    5..10  dB : 100.0%  (114 images)
+   10..15  dB : 100.0%  (129 images)
+   15..20  dB : 100.0%  (128 images)
+
+If the AI says 'unknown' below a confidence threshold:
+  threshold 0.50: answers 100.0% of targets, accuracy of those answers  98.3%
+  threshold 0.70: answers  98.2% of targets, accuracy of those answers  99.2%
+  threshold 0.80: answers  95.8% of targets, accuracy of those answers  99.7%
+  threshold 0.90: answers  92.5% of targets, accuracy of those answers 100.0%
+  threshold 0.95: answers  89.5% of targets, accuracy of those answers 100.0%
+
+Saved: E:\AZKASHINE\Radar_Project\outputs\figures\step2_evaluation_radar_both_v2.png
+       E:\AZKASHINE\Radar_Project\outputs\figures\step2_mistakes_radar_both_v2.png
+       E:\AZKASHINE\Radar_Project\outputs\models\radar_both_v2_test_metrics.json
+
+================================================================================
+
+model                       mode       test acc
+radar_image_v2.pt           image         95.5%
+radar_features_v2.pt        features      84.5%
+radar_both_v2.pt            both          98.3%
+
+Comparison figure: E:\AZKASHINE\Radar_Project\outputs\figures\step2_model_comparison.png

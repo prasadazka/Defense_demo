@@ -1,0 +1,29 @@
+Mode: image   Dataset: kth_3class.h5   Split: paper   Balanced sampling: 12000 per epoch
+Classes: ['drone', 'bird', 'human']
+Train 56588 / val 8000 / test 8000 images
+Model: 97,779 parameters
+
+epoch  train loss  train acc  val loss  val acc  val bal        lr   time
+    1      0.4126     84.4%    0.8761   65.2%   79.5%   1.0e-03    44s   <- saved
+    2      0.2945     89.1%    0.7183   70.7%   81.2%   1.0e-03    48s   <- saved
+    3      0.2677     90.0%    0.8664   68.6%   81.1%   1.0e-03    48s 
+    4      0.2493     90.8%    0.7363   74.8%   84.1%   1.0e-03    44s 
+    5      0.2362     91.0%    0.3159   88.0%   89.8%   1.0e-03    45s   <- saved
+    6      0.2267     91.6%    0.3985   84.8%   88.7%   1.0e-03    45s 
+    7      0.2136     92.3%    0.2331   91.3%   91.8%   1.0e-03    43s   <- saved
+    8      0.2022     92.5%    0.1757   93.5%   92.2%   1.0e-03    43s   <- saved
+    9      0.2000     92.8%    0.3547   86.8%   88.8%   1.0e-03    44s 
+   10      0.1953     92.8%    0.2758   89.2%   91.2%   1.0e-03    44s 
+   11      0.1910     93.1%    0.1607   94.9%   91.2%   1.0e-03    44s   <- saved
+   12      0.1899     92.9%    0.2992   89.0%   90.7%   1.0e-03    44s 
+   13      0.1939     93.0%    0.2308   92.2%   90.6%   1.0e-03    55s 
+   14      0.1815     93.3%    0.2622   91.8%   91.8%   5.0e-04    46s 
+   15      0.1659     94.1%    0.2783   89.8%   91.7%   5.0e-04    45s 
+   16      0.1555     94.2%    0.3304   88.6%   90.2%   5.0e-04    45s 
+
+Early stop: no improvement for 5 epochs.
+
+Best model: epoch 11, val loss 0.1607, val acc 94.9%, val balanced acc 91.2%
+Total training time: 12.1 min
+Saved model   : E:\AZKASHINE\Radar_Project\outputs\models\kth3_paper.pt
+Saved curves  : E:\AZKASHINE\Radar_Project\outputs\figures\step2_training_kth3_paper.png

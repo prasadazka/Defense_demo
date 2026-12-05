@@ -1,0 +1,21 @@
+Mode: image   Dataset: kth_drones.h5   Split: measurement   Balanced sampling: 12000 per epoch
+Classes: ['D1', 'D2', 'D3', 'D4', 'D5', 'D6']
+Train 27846 / val 18463 / test 12459 images
+Model: 98,166 parameters
+
+epoch  train loss  train acc  val loss  val acc  val bal        lr   time
+    1      0.9875     63.0%    1.3402   52.5%   58.6%   1.0e-03    57s   <- saved
+    2      0.7348     72.1%    1.8318   42.2%   47.0%   1.0e-03    56s 
+    3      0.6559     75.5%    1.2199   58.7%   60.7%   1.0e-03    55s   <- saved
+    4      0.6010     77.4%    1.3016   58.6%   63.6%   1.0e-03    55s 
+    5      0.5565     79.2%    1.5342   51.3%   54.8%   1.0e-03    55s 
+    6      0.5409     79.8%    1.3744   57.2%   63.4%   5.0e-04    53s 
+    7      0.4900     81.8%    1.3181   61.4%   66.1%   5.0e-04    55s 
+    8      0.4745     82.6%    1.3470   62.2%   68.3%   5.0e-04    59s 
+
+Early stop: no improvement for 5 epochs.
+
+Best model: epoch 3, val loss 1.2199, val acc 58.7%, val balanced acc 60.7%
+Total training time: 7.4 min
+Saved model   : E:\AZKASHINE\Radar_Project\outputs\models\kthdrones_strict.pt
+Saved curves  : E:\AZKASHINE\Radar_Project\outputs\figures\step2_training_kthdrones_strict.png

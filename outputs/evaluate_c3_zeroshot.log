@@ -1,0 +1,38 @@
+Model   : c3_sim_only.pt (mode 'image', epoch 23, val acc 92.4%)
+Dataset : kth_3class.h5   Split: measurement
+Test set: 15316 unseen images
+
+TEST ACCURACY: 57.6%  (8822/15316 correct)
+BALANCED ACCURACY (every class counts equally): 61.2%
+
+class        precision  recall     f1
+drone            97.7%   56.2%  0.713
+bird             40.6%   69.0%  0.511
+human            14.3%   58.3%  0.229
+
+Confusion matrix (rows = true, columns = predicted):
+                   drone        bird       human
+drone               6998         934        4527
+bird                 139        1017         317
+human                 24         553         807
+
+Accuracy vs range:
+    0..25  m  :  70.4%  (3433 images)
+   25..50  m  :  50.9%  (9235 images)
+   50..75  m  :  66.2%  (1365 images)
+   75..100 m  :  57.1%  (436 images)
+  100..200 m  :  65.6%  (847 images)
+
+If the AI says 'unknown' below a confidence threshold:
+  threshold 0.50: answers  95.8% of targets, accuracy of those answers  58.2%
+  threshold 0.70: answers  70.6% of targets, accuracy of those answers  60.0%
+  threshold 0.80: answers  57.2% of targets, accuracy of those answers  61.4%
+  threshold 0.90: answers  40.9% of targets, accuracy of those answers  63.9%
+  threshold 0.95: answers  28.9% of targets, accuracy of those answers  67.7%
+
+Saved: E:\AZKASHINE\Radar_Project\outputs\figures\step2_evaluation_c3_sim_only.png
+       E:\AZKASHINE\Radar_Project\outputs\figures\step2_mistakes_c3_sim_only.png
+       E:\AZKASHINE\Radar_Project\outputs\models\c3_sim_only_test_metrics.json
+
+================================================================================
+

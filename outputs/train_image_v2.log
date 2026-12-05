@@ -1,0 +1,37 @@
+Mode: image   Dataset: dataset_v2.h5
+Classes: ['fighter', 'helicopter', 'drone', 'bird']
+Train 2800 / val 600 / test 600 images
+Model: 97,908 parameters
+
+epoch  train loss  train acc  val loss  val acc        lr   time
+    1      0.7688     72.4%    1.7735   52.0%   1.0e-03    39s   <- saved
+    2      0.4775     84.6%    0.3876   86.8%   1.0e-03    42s   <- saved
+    3      0.4031     85.9%    0.3196   92.5%   1.0e-03    36s   <- saved
+    4      0.3677     86.9%    0.3240   87.5%   1.0e-03    37s 
+    5      0.3142     89.3%    0.2600   92.0%   1.0e-03    36s   <- saved
+    6      0.2935     90.2%    0.2794   90.3%   1.0e-03    38s 
+    7      0.2670     90.8%    0.2375   91.5%   1.0e-03    36s   <- saved
+    8      0.2510     91.2%    0.3383   88.0%   1.0e-03    39s 
+    9      0.2388     91.9%    0.2143   92.2%   1.0e-03    40s   <- saved
+   10      0.2271     92.1%    0.1748   94.7%   1.0e-03    37s   <- saved
+   11      0.2314     91.5%    0.1801   95.0%   1.0e-03    36s 
+   12      0.2145     92.5%    0.1841   94.0%   1.0e-03    38s 
+   13      0.2058     92.1%    0.1697   95.0%   1.0e-03    37s   <- saved
+   14      0.1940     93.1%    0.1672   94.8%   1.0e-03    38s   <- saved
+   15      0.2041     92.6%    0.1921   92.8%   1.0e-03    38s 
+   16      0.2054     92.4%    0.1920   93.2%   1.0e-03    36s 
+   17      0.1843     93.9%    0.1645   93.8%   1.0e-03    37s   <- saved
+   18      0.1746     94.0%    0.1302   97.2%   1.0e-03    50s   <- saved
+   19      0.1775     93.8%    0.1765   94.5%   1.0e-03    36s 
+   20      0.1599     94.0%    0.1715   94.8%   1.0e-03    37s 
+   21      0.1553     94.6%    0.1608   95.5%   5.0e-04    36s 
+   22      0.1438     94.9%    0.1541   96.0%   5.0e-04    38s 
+   23      0.1389     94.7%    0.1346   95.5%   5.0e-04    37s 
+   24      0.1269     95.6%    0.1553   95.8%   2.5e-04    36s 
+
+Early stop: no improvement for 6 epochs.
+
+Best model: epoch 18, val loss 0.1302, val acc 97.2%
+Total training time: 15.2 min
+Saved model   : E:\AZKASHINE\Radar_Project\outputs\models\radar_image_v2.pt
+Saved curves  : E:\AZKASHINE\Radar_Project\outputs\figures\step2_training_radar_image_v2.png

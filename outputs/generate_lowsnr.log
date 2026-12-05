@@ -1,0 +1,30 @@
+Generating 500 samples x 4 classes = 2000 samples, 80 chunks, 4 workers
+  4/80 chunks done  (   34 s elapsed, ~  648 s left)
+  8/80 chunks done  (   64 s elapsed, ~  580 s left)
+  12/80 chunks done  (   98 s elapsed, ~  555 s left)
+  16/80 chunks done  (  147 s elapsed, ~  590 s left)
+  20/80 chunks done  (  192 s elapsed, ~  577 s left)
+  24/80 chunks done  (  235 s elapsed, ~  547 s left)
+  28/80 chunks done  (  286 s elapsed, ~  531 s left)
+  32/80 chunks done  (  325 s elapsed, ~  487 s left)
+  36/80 chunks done  (  362 s elapsed, ~  442 s left)
+  40/80 chunks done  (  399 s elapsed, ~  399 s left)
+  44/80 chunks done  (  432 s elapsed, ~  354 s left)
+  48/80 chunks done  (  465 s elapsed, ~  310 s left)
+  52/80 chunks done  (  498 s elapsed, ~  268 s left)
+  56/80 chunks done  (  532 s elapsed, ~  228 s left)
+  60/80 chunks done  (  565 s elapsed, ~  188 s left)
+  64/80 chunks done  (  614 s elapsed, ~  153 s left)
+  68/80 chunks done  (  659 s elapsed, ~  116 s left)
+  72/80 chunks done  (  700 s elapsed, ~   78 s left)
+  76/80 chunks done  (  740 s elapsed, ~   39 s left)
+  80/80 chunks done  (  781 s elapsed, ~    0 s left)
+
+Saved 2000 images (2000, 128, 128) to E:\AZKASHINE\Radar_Project\data\processed\test_lowsnr.h5  (28.3 MB)
+Total time: 784 s
+
+class        samples  attempts  missed  miss rate
+fighter          500       500       0      0.0%
+helicopter       500       541      41      7.6%
+drone            500       500       0      0.0%
+bird             500       654     154     23.5%

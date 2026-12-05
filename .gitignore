@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+data/simulated/*
+data/public/*
+data/processed/*
+outputs/figures/*
+outputs/models/*
+!**/.gitkeep
+
+# Sensitive / not for a public repo
+docs/*.pdf
+
+# The dashboard model is committed so the demo runs after cloning
+!outputs/models/radar_both_md.pt

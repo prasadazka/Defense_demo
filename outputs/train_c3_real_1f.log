@@ -1,0 +1,23 @@
+Limited real data: 1 training flight(s) per sub-class -> 11933 training segments
+Mode: image   Dataset: kth_3class.h5   Split: measurement   Balanced sampling: 12000 per epoch
+Classes: ['drone', 'bird', 'human']
+Train 11933 / val 21480 / test 15316 images
+Model: 97,779 parameters
+
+epoch  train loss  train acc  val loss  val acc  val bal        lr   time
+    1      0.4072     84.1%    1.0892   57.4%   76.6%   1.0e-03    59s   <- saved
+    2      0.2744     89.4%    0.5866   78.3%   83.8%   1.0e-03    59s   <- saved
+    3      0.2406     90.8%    0.7664   72.4%   83.2%   1.0e-03    61s 
+    4      0.2155     92.0%    0.3798   86.0%   86.2%   1.0e-03    64s   <- saved
+    5      0.1964     92.7%    0.6822   77.1%   83.3%   1.0e-03    59s 
+    6      0.1837     93.3%    0.5518   81.4%   86.8%   1.0e-03    57s 
+    7      0.1703     93.7%    0.4916   84.5%   87.0%   5.0e-04    57s 
+    8      0.1550     94.2%    0.6030   81.2%   86.3%   5.0e-04    61s 
+    9      0.1442     94.7%    0.6927   80.4%   86.4%   5.0e-04    59s 
+
+Early stop: no improvement for 5 epochs.
+
+Best model: epoch 4, val loss 0.3798, val acc 86.0%, val balanced acc 86.2%
+Total training time: 8.9 min
+Saved model   : E:\AZKASHINE\Radar_Project\outputs\models\c3_real_1f.pt
+Saved curves  : E:\AZKASHINE\Radar_Project\outputs\figures\step2_training_c3_real_1f.png

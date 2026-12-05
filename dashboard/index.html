@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ABHIJNA — AI Radar Target Recognition</title>
+<style>
+  :root {
+    --bg:#15180f; --hdr:#1c2014; --panel:#22271a; --panel-2:#2a3020; --line:#3d4630; --line-2:#56623f;
+    --text:#e6e2cf; --title:#f1ecd5; --muted:#a39f86; --accent:#e0a23a; --accent-d:#b67d1e;
+    --ok:#8cc45a; --radar:#6fd36a; --detail:#c8b27a; --danger:#e0603a; --scope:#0b1208; --ring:#2f4a27;
+    --head:"Bahnschrift SemiBold Condensed","Bahnschrift","Arial Narrow",sans-serif;
+    --mono:"Cascadia Mono",Consolas,monospace; --deva:"Nirmala UI","Mangal",sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: repeating-linear-gradient(45deg, #ffffff05 0 2px, transparent 2px 9px), var(--bg);
+         color: var(--text); font-family: var(--head); letter-spacing: .03em; min-height: 100vh; }
+  .stripe { height: 4px; background: linear-gradient(90deg, #ff9933 0 33.3%, #f6f3ea 33.3% 66.6%, #138808 66.6%); }
+  .banner { text-align: center; font: 600 11px/22px var(--mono); letter-spacing: .3em; color: #1a1405;
+            background: repeating-linear-gradient(135deg, var(--accent) 0 14px, #e8b053 14px 28px); }
+
+  /* ---------- header ---------- */
+  header { display: flex; align-items: center; gap: 14px; padding: 12px 24px; background: var(--hdr); border-bottom: 1px solid var(--line); }
+  .logo { width: 46px; height: 46px; flex: none; }
+  .logo .sweep { transform-origin: 50px 50px; animation: spin 3s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .brand h1 { font: 700 24px var(--head); letter-spacing: .34em; color: var(--title); }
+  .brand h1 em { font-style: normal; color: var(--accent); }
+  .brand h1 .deva { font: 600 14px var(--deva); color: var(--detail); letter-spacing: .03em; margin-left: 8px; }
+  .brand .sub { font: 500 10.5px var(--head); letter-spacing: .24em; text-transform: uppercase; color: var(--muted); }
+  .grow { flex: 1; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 1px;
+          font: 600 10.5px var(--mono); letter-spacing: .14em; color: var(--muted); background: var(--panel); }
+  .pill b { color: var(--title); font-weight: 600; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+  .dot.busy { background: var(--accent); box-shadow: 0 0 8px var(--accent); animation: blink .5s infinite; }
+  @keyframes blink { 50% { opacity: .3; } }
+  .clock { font: 600 17px var(--mono); color: var(--title); letter-spacing: .06em; }
+  .clock small { font-size: 10px; color: var(--muted); margin-left: 3px; }
+  .user { position: relative; }
+  .user button { cursor: pointer; }
+  .menu { position: absolute; right: 0; top: calc(100% + 6px); background: var(--panel); border: 1px solid var(--line-2); min-width: 190px;
+          display: none; z-index: 5; box-shadow: 0 10px 30px #0008; }
+  .menu.open { display: block; }
+  .menu div { padding: 9px 12px; font: 11px var(--mono); color: var(--muted); letter-spacing: .08em; border-bottom: 1px solid var(--line); }
+  .menu a { display: block; padding: 9px 12px; font: 600 11px var(--mono); color: var(--accent); letter-spacing: .16em; cursor: pointer; text-decoration: none; }
+  .menu a:hover { background: #e0a23a14; }
+
+  /* ---------- layout ---------- */
+  main { display: grid; grid-template-columns: 260px minmax(0, 1fr) 330px; gap: 16px; padding: 16px 24px 20px; }
+  .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .panel { position: relative; background: linear-gradient(180deg, var(--panel), #1d2216); border: 1px solid var(--line); border-radius: 2px; padding: 14px; }
+  .panel::before, .panel::after { content: ""; position: absolute; width: 12px; height: 12px; border: 2px solid var(--accent); }
+  .panel::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
+  .panel::after { bottom: -1px; right: -1px; border-left: 0; border-top: 0; }
+  .panel h2 { display: flex; align-items: center; gap: 8px; font: 600 11.5px var(--head); letter-spacing: .24em; text-transform: uppercase;
+              color: var(--muted); margin-bottom: 12px; }
+  .panel h2 .n { font: 700 10.5px var(--mono); color: #1a1405; background: var(--accent); padding: 1px 6px; letter-spacing: 0; }
+  .panel h2 .right { margin-left: auto; font: 600 10px var(--mono); letter-spacing: .1em; color: var(--muted); text-transform: none; }
+
+  /* ---------- target selection ---------- */
+  .targets { display: grid; gap: 8px; }
+  .target { display: flex; align-items: center; gap: 12px; padding: 10px; cursor: pointer; text-align: left; width: 100%;
+            background: var(--panel-2); border: 1px solid var(--line); border-radius: 1px; color: var(--text);
+            font: 600 14px var(--head); letter-spacing: .12em; text-transform: uppercase; transition: all .12s; }
+  .target svg { width: 42px; height: 28px; flex: none; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+  .target small { display: block; font: 400 10.5px var(--mono); color: var(--muted); letter-spacing: .03em; text-transform: none; margin-top: 2px; }
+  .target:hover { border-color: var(--line-2); }
+  .target.active { border-color: var(--accent); background: linear-gradient(90deg, #e0a23a24, transparent); box-shadow: inset 3px 0 0 var(--accent); }
+  .target.active svg { stroke: var(--accent); }
+  .target.mystery svg { stroke: var(--radar); }
+  .target.mystery.active { border-color: var(--radar); box-shadow: inset 3px 0 0 var(--radar); background: linear-gradient(90deg, #6fd36a1c, transparent); }
+
+  .slider { margin-top: 4px; }
+  .slider + .slider { margin-top: 16px; }
+  .slider label { display: flex; justify-content: space-between; font: 600 11px var(--head); color: var(--muted); letter-spacing: .16em; text-transform: uppercase; margin-bottom: 9px; }
+  .slider label b { font: 600 11px var(--mono); color: var(--title); letter-spacing: .06em; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 1px; outline: none;
+                      background: linear-gradient(90deg, var(--danger), var(--accent) 45%, var(--ok)); }
+  input[type=range].clutter { background: linear-gradient(90deg, var(--ok), var(--accent) 55%, var(--danger)); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; background: var(--title); border: 3px solid #2f3a22; border-radius: 1px; cursor: pointer; }
+  .scale { display: flex; justify-content: space-between; font: 9.5px var(--mono); color: var(--muted); margin-top: 5px; letter-spacing: .1em; }
+
+  .scan { width: 100%; margin-top: 18px; padding: 14px; border: 0; border-radius: 1px; cursor: pointer;
+          font: 700 15px var(--head); letter-spacing: .36em; text-transform: uppercase; color: #1a1405;
+          background: linear-gradient(180deg, #e8b053, var(--accent) 60%, var(--accent-d)); }
+  .scan:hover { filter: brightness(1.07); }
+  .scan:disabled { opacity: .65; cursor: wait; }
+
+  .tally { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
+  .tally div { border: 1px solid var(--line); background: var(--panel-2); padding: 7px 4px; }
+  .tally b { display: block; font: 600 20px var(--mono); color: var(--title); }
+  .tally span { font: 600 9px var(--head); letter-spacing: .18em; color: var(--muted); text-transform: uppercase; }
+  .history { list-style: none; margin-top: 10px; display: grid; gap: 4px; max-height: 170px; overflow: auto; }
+  .history li { display: grid; grid-template-columns: 18px 1fr auto; gap: 6px; font: 11px var(--mono); color: var(--muted); padding: 3px 4px; border-bottom: 1px dashed var(--line); }
+  .history li .y { color: var(--ok); } .history li .x { color: var(--danger); } .history li .q { color: var(--accent); }
+
+  /* ---------- pipeline ---------- */
+  .pipeline { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .step { padding: 8px 12px; background: var(--panel-2); border: 1px solid var(--line); margin-right: -1px;
+          font: 600 11px var(--head); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); transition: all .2s; }
+  .step b { display: block; font: 700 17px var(--mono); color: var(--line-2); letter-spacing: 0; }
+  .step.done { color: var(--text); } .step.done b { color: var(--ok); }
+  .step.now { color: var(--title); border-color: var(--accent); background: #e0a23a1c; } .step.now b { color: var(--accent); }
+
+  /* ---------- scope + readouts ---------- */
+  .scope-row { display: grid; grid-template-columns: 300px 1fr; gap: 18px; align-items: center; }
+  #scope { width: 300px; height: 300px; display: block; }
+  .readouts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ro { border: 1px solid var(--line); background: var(--panel-2); padding: 8px 10px; }
+  .ro .k { font: 600 9.5px var(--head); letter-spacing: .2em; color: var(--muted); text-transform: uppercase; }
+  .ro .v { font: 600 21px var(--mono); color: var(--title); margin-top: 3px; white-space: nowrap; }
+  .ro .v small { font-size: 11px; color: var(--muted); margin-left: 3px; }
+  .ro .h { font: 10px var(--mono); color: var(--muted); margin-top: 2px; }
+  .caption { font: 12px "Segoe UI", sans-serif; color: var(--muted); margin-top: 10px; line-height: 1.5; }
+  .caption b { color: var(--accent); font-weight: 600; }
+
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .plot { width: 100%; height: 180px; display: block; background: var(--scope); border: 1px solid var(--line); }
+  .legend { display: flex; gap: 14px; font: 10.5px var(--mono); color: var(--muted); margin-top: 8px; letter-spacing: .06em; }
+  .legend i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 5px; }
+
+  /* ---------- decision ---------- */
+  .verdict { text-align: center; padding: 14px 10px 12px; border: 1px solid var(--line-2); background: radial-gradient(240px 110px at 50% 0%, #8cc45a1f, transparent), var(--panel-2); }
+  .verdict.unsure { background: radial-gradient(240px 110px at 50% 0%, #e0a23a24, transparent), var(--panel-2); }
+  .verdict .k { font: 600 10.5px var(--head); letter-spacing: .3em; color: var(--muted); text-transform: uppercase; }
+  .verdict svg { width: 84px; height: 54px; margin-top: 4px; fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+  .verdict .cls { font: 700 34px var(--head); letter-spacing: .14em; color: var(--title); line-height: 1.1; }
+  .verdict .conf { font: 600 13px var(--mono); color: var(--ok); letter-spacing: .1em; margin-top: 2px; }
+  .verdict.unsure .conf { color: var(--accent); }
+  .badge { display: inline-block; margin-top: 9px; padding: 4px 8px; border: 1px solid; font: 600 10px var(--mono); letter-spacing: .1em; }
+  .badge.ok { color: var(--ok); border-color: #8cc45a88; background: #8cc45a12; }
+  .badge.warn { color: var(--accent); border-color: #e0a23a88; background: #e0a23a12; }
+  .truth { margin-top: 10px; padding: 8px; font: 600 12px var(--mono); letter-spacing: .08em; border: 1px dashed var(--line-2); color: var(--muted); }
+  .truth.y { color: var(--ok); border-color: #8cc45a88; } .truth.x { color: var(--danger); border-color: #e0603a88; }
+  .reveal { margin-top: 8px; padding: 7px 12px; border: 1px solid var(--radar); background: #6fd36a14; color: var(--radar); cursor: pointer;
+            font: 700 11px var(--head); letter-spacing: .26em; text-transform: uppercase; }
+  .placeholder { color: var(--muted); font: 12px var(--mono); text-align: center; padding: 26px 8px; letter-spacing: .08em; line-height: 1.7; }
+
+  .bars { display: grid; gap: 9px; }
+  .bar { display: grid; grid-template-columns: 92px 1fr 46px; gap: 9px; align-items: center; font: 600 11px var(--head); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .bar .t { height: 9px; background: var(--panel-2); border: 1px solid var(--line); overflow: hidden; }
+  .bar .f { height: 100%; width: 0; background: #4a5438; transition: width .6s ease; }
+  .bar.top { color: var(--title); } .bar.top .f { background: linear-gradient(90deg, var(--accent-d), var(--accent)); }
+  .bar .p { font: 600 11.5px var(--mono); text-align: right; color: var(--text); }
+
+  .reasons { list-style: none; display: grid; gap: 8px; font: 12.5px "Segoe UI", sans-serif; line-height: 1.45; }
+  .reasons li { display: grid; grid-template-columns: 14px 1fr; gap: 8px; }
+  .reasons li::before { content: "◆"; color: var(--detail); font-size: 9px; margin-top: 4px; }
+
+  footer { display: flex; justify-content: space-between; align-items: center; padding: 8px 24px 12px; border-top: 1px solid var(--line);
+           font: 10.5px var(--mono); letter-spacing: .12em; color: var(--muted); background: var(--hdr); }
+  .motif { width: 180px; height: 12px; }
+  @media (max-width: 1300px) { main { grid-template-columns: 1fr; } .scope-row { grid-template-columns: 1fr; justify-items: center; } }
+</style>
+</head>
+<body>
+<div class="stripe"></div>
+<div class="banner">DEMONSTRATION SYSTEM &nbsp;•&nbsp; SIMULATED RADAR DATA</div>
+
+<header>
+  <svg class="logo" viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="50" r="46" fill="#22271a" stroke="#c8b27a" stroke-width="3"/>
+    <g id="logospokes" stroke="#6fd36a" stroke-width="1.2" opacity=".8"></g>
+    <g class="sweep"><path d="M50 50 L50 4 A46 46 0 0 1 89.8 27 Z" fill="#e0a23a" opacity=".6"/></g>
+    <circle cx="50" cy="50" r="6" fill="#6fd36a" stroke="#f1ecd5" stroke-width="1.5"/>
+  </svg>
+  <div class="brand">
+    <h1>ABHI<em>JNA</em><span class="deva">अभिज्ञा</span></h1>
+    <div class="sub">AI Radar Target Recognition</div>
+  </div>
+  <div class="grow"></div>
+  <span class="pill"><span class="dot" id="statusdot"></span><span id="status">SYSTEM READY</span></span>
+  <span class="pill">AI MODEL <b id="modelname">—</b></span>
+  <span class="clock" id="clock">--:--:--<small>IST</small></span>
+  <div class="user">
+    <button class="pill" id="userbtn"><span id="role">—</span> <b id="uname">—</b> ▾</button>
+    <div class="menu" id="menu">
+      <div id="menuinfo">Signed in</div>
+      <a id="logout">SIGN OUT</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ================= LEFT ================= -->
+  <section class="col">
+    <div class="panel">
+      <h2><span class="n">01</span>Select target</h2>
+      <div class="targets" id="targets">
+        <button class="target active" data-cls="fighter">
+          <svg viewBox="0 0 44 30"><path d="M2 15 L16 12 L24 3 L27 3 L23 12 L36 13 L40 8 L42 8 L41 15 L42 22 L40 22 L36 17 L23 18 L27 27 L24 27 L16 18 Z"/></svg>
+          <span>Fighter jet<small>fast, jet engine</small></span></button>
+        <button class="target" data-cls="helicopter">
+          <svg viewBox="0 0 44 30"><path d="M4 6 H40 M22 6 V11 M14 11 H28 Q34 11 34 17 Q34 22 27 22 H16 Q10 22 10 16 Q10 11 14 11 Z M27 17 H42 M42 13 V21 M14 25 H30 M18 22 V25 M26 22 V25"/></svg>
+          <span>Helicopter<small>slow, big rotor</small></span></button>
+        <button class="target" data-cls="drone">
+          <svg viewBox="0 0 44 30"><path d="M15 11 L29 19 M29 11 L15 19 M18 13 H26 V17 H18 Z M5 9 H17 M27 9 H39 M5 21 H17 M27 21 H39"/></svg>
+          <span>Drone<small>small, propellers</small></span></button>
+        <button class="target" data-cls="bird">
+          <svg viewBox="0 0 44 30"><path d="M3 10 Q12 6 22 17 Q32 6 41 10 M22 17 Q16 13 10 14 M22 17 Q28 13 34 14"/></svg>
+          <span>Bird<small>flapping wings</small></span></button>
+        <button class="target mystery" data-cls="mystery">
+          <svg viewBox="0 0 44 30"><circle cx="22" cy="15" r="11"/><path d="M18 12 Q18 8 22 8 Q26 8 26 12 Q26 15 22 16 V18 M22 21 V22"/></svg>
+          <span>Mystery target<small>system picks, AI guesses</small></span></button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2><span class="n">02</span>Conditions</h2>
+      <div class="slider">
+        <label>Signal strength <b id="snrlbl">Strong</b></label>
+        <input type="range" id="snr" min="-5" max="20" step="1" value="12">
+        <div class="scale"><span>WEAK / FAR</span><span>STRONG / NEAR</span></div>
+      </div>
+      <div class="slider">
+        <label>Ground clutter <b id="cltlbl">Medium</b></label>
+        <input type="range" id="clutter" class="clutter" min="0" max="10" step="1" value="5">
+        <div class="scale"><span>OPEN SKY</span><span>CITY / HILLS</span></div>
+      </div>
+      <button class="scan" id="scan">▶ Scan</button>
+    </div>
+
+    <div class="panel">
+      <h2><span class="n">03</span>This session</h2>
+      <div class="tally">
+        <div><b id="t-n">0</b><span>Scans</span></div>
+        <div><b id="t-ok">0</b><span>Correct</span></div>
+        <div><b id="t-acc">—</b><span>Accuracy</span></div>
+      </div>
+      <ul class="history" id="history"></ul>
+    </div>
+  </section>
+
+  <!-- ================= CENTER ================= -->
+  <section class="col">
+    <div class="pipeline" id="pipeline">
+      <div class="step"><b>1</b>Signal received</div>
+      <div class="step"><b>2</b>Noise removed</div>
+      <div class="step"><b>3</b>Fingerprint</div>
+      <div class="step"><b>4</b>AI decision</div>
+    </div>
+
+    <div class="panel">
+      <h2><span class="n">04</span>Radar scope<span class="right" id="scantime"></span></h2>
+      <div class="scope-row">
+        <canvas id="scope" width="600" height="600"></canvas>
+        <div>
+          <div class="readouts">
+            <div class="ro"><div class="k">Range</div><div class="v" id="r-range">—</div><div class="h">how far</div></div>
+            <div class="ro"><div class="k">Speed</div><div class="v" id="r-speed">—</div><div class="h" id="r-kmh">how fast</div></div>
+            <div class="ro"><div class="k">Echo size</div><div class="v" id="r-rcs">—</div><div class="h">how big it looks</div></div>
+            <div class="ro"><div class="k">Signal</div><div class="v" id="r-snr">—</div><div class="h">strength of the echo</div></div>
+          </div>
+          <p class="caption">The radar sends a pulse and listens for the echo. The tracker measures <b>range</b>, <b>speed</b> and <b>echo size</b>; the moving parts of the target create its <b>fingerprint</b>.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="duo">
+      <div class="panel">
+        <h2><span class="n">05</span>Received signal</h2>
+        <canvas class="plot" id="sig" width="700" height="360"></canvas>
+        <div class="legend"><span><i style="background:#8a8770"></i>raw echo (with clutter)</span><span><i style="background:#6fd36a"></i>after cleaning</span></div>
+      </div>
+      <div class="panel">
+        <h2><span class="n">06</span>Target fingerprint</h2>
+        <canvas class="plot" id="finger" width="512" height="256"></canvas>
+        <div class="legend"><span>↑ speed of moving parts</span><span>→ time (0.2 s)</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= RIGHT ================= -->
+  <section class="col">
+    <div class="panel">
+      <h2><span class="n">07</span>AI decision</h2>
+      <div id="verdict"><div class="placeholder">Select a target and press <b style="color:var(--accent)">SCAN</b>.<br>The AI will identify it.</div></div>
+    </div>
+    <div class="panel">
+      <h2><span class="n">08</span>All possibilities</h2>
+      <div class="bars" id="bars"></div>
+    </div>
+    <div class="panel">
+      <h2><span class="n">09</span>Why this answer</h2>
+      <ul class="reasons" id="reasons"><li>Waiting for the first scan.</li></ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>ABHIJNA • DEMONSTRATOR • EVERY SCAN IS A NEW SIMULATED TARGET</span>
+  <svg class="motif" viewBox="0 0 180 12" aria-hidden="true"><defs><pattern id="m" width="15" height="12" patternUnits="userSpaceOnUse">
+    <path d="M0 6 L3.75 2 L7.5 6 L3.75 10 Z" fill="none" stroke="#c8b27a" stroke-width=".9"/><circle cx="11.25" cy="6" r="1.5" fill="#e0a23a"/></pattern></defs>
+    <rect width="180" height="12" fill="url(#m)"/></svg>
+  <span>LOCAL SYSTEM • NO INTERNET</span>
+</footer>
+
+<script>
+const NAMES = { fighter: "Fighter jet", helicopter: "Helicopter", drone: "Drone", bird: "Bird", unknown: "Not sure" };
+const ICONS = {};
+document.querySelectorAll(".target").forEach(b => ICONS[b.dataset.cls] = b.querySelector("svg").innerHTML);
+const CLASSES = ["fighter", "helicopter", "drone", "bird"];
+let selected = "fighter", busy = false, last = null, hidden = false;
+const stats = { n: 0, ok: 0 };
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function spokes(id, cx, r, n) {
+  const g = $(id);
+  for (let i = 0; i < n; i++) {
+    const a = i / n * 2 * Math.PI, l = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    l.setAttribute("x1", cx); l.setAttribute("y1", cx);
+    l.setAttribute("x2", (cx + r * Math.sin(a)).toFixed(1)); l.setAttribute("y2", (cx - r * Math.cos(a)).toFixed(1));
+    g.appendChild(l);
+  }
+}
+spokes("logospokes", 50, 46, 24);
+const tick = () => $("clock").innerHTML = new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour12: false }) + "<small>IST</small>";
+setInterval(tick, 1000); tick();
+
+/* ---------- user / session ---------- */
+fetch("/api/info").then(r => r.status === 401 ? (location.href = "/") : r.json()).then(info => {
+  if (!info) return;
+  $("modelname").textContent = info.model.replace("radar_", "").toUpperCase();
+  $("role").textContent = info.role; $("uname").textContent = info.name.toUpperCase();
+  $("menuinfo").textContent = `Signed in as ${info.user}`;
+});
+$("userbtn").onclick = e => { e.stopPropagation(); $("menu").classList.toggle("open"); };
+document.addEventListener("click", () => $("menu").classList.remove("open"));
+$("logout").onclick = async () => { await fetch("/api/logout", { method: "POST" }); location.href = "/"; };
+
+/* ---------- controls ---------- */
+document.querySelectorAll(".target").forEach(b => b.onclick = () => {
+  if (busy) return;
+  document.querySelectorAll(".target").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); selected = b.dataset.cls;
+});
+const snrText = v => v < 0 ? "Weak" : v < 8 ? "Medium" : "Strong";
+const cltText = v => v <= 3 ? "Low" : v <= 7 ? "Medium" : "Heavy";
+$("snr").oninput = e => $("snrlbl").textContent = snrText(+e.target.value);
+$("clutter").oninput = e => $("cltlbl").textContent = cltText(+e.target.value);
+
+/* ---------- radar scope ---------- */
+const scope = $("scope"), sc = scope.getContext("2d"), S = scope.width, C = S / 2, R = S / 2 - 16;
+let ang = 0, blip = null;
+function drawScope() {
+  sc.clearRect(0, 0, S, S);
+  sc.fillStyle = "#0b1208"; sc.beginPath(); sc.arc(C, C, R, 0, 7); sc.fill();
+  sc.save(); sc.translate(C, C); sc.strokeStyle = "rgba(200,178,122,0.10)"; sc.lineWidth = 1.5;
+  for (let i = 0; i < 12; i++) { sc.rotate(Math.PI / 6); sc.beginPath(); sc.ellipse(0, -R * .33, R * .08, R * .25, 0, 0, 7); sc.stroke(); }
+  sc.restore();
+  sc.strokeStyle = "rgba(111,211,106,0.22)"; sc.lineWidth = 1;
+  for (let i = 0; i < 24; i++) { const a = i / 24 * 2 * Math.PI; sc.beginPath(); sc.moveTo(C, C); sc.lineTo(C + R * Math.sin(a), C - R * Math.cos(a)); sc.stroke(); }
+  sc.strokeStyle = "#2f4a27";
+  for (let k = 1; k <= 4; k++) { sc.beginPath(); sc.arc(C, C, R * k / 4, 0, 7); sc.stroke(); }
+  sc.strokeStyle = "#c8b27a"; sc.lineWidth = 3; sc.beginPath(); sc.arc(C, C, R, 0, 7); sc.stroke();
+  sc.fillStyle = "#a39f86"; sc.font = "bold 18px Consolas"; sc.textAlign = "center"; sc.textBaseline = "middle";
+  [["N", 0], ["E", 90], ["S", 180], ["W", 270]].forEach(([t, d]) => { const a = d * Math.PI / 180; sc.fillText(t, C + (R - 20) * Math.sin(a), C - (R - 20) * Math.cos(a)); });
+  // sweep
+  const start = ang - Math.PI / 2;
+  if (sc.createConicGradient) {
+    const g = sc.createConicGradient(start - 0.9, C, C);
+    g.addColorStop(0, "rgba(111,211,106,0)"); g.addColorStop(0.143, "rgba(111,211,106,0.42)"); g.addColorStop(0.1432, "rgba(111,211,106,0)");
+    sc.fillStyle = g; sc.beginPath(); sc.moveTo(C, C); sc.arc(C, C, R, start - 0.9, start); sc.closePath(); sc.fill();
+  }
+  sc.strokeStyle = "#9be895"; sc.lineWidth = 2.5; sc.beginPath(); sc.moveTo(C, C); sc.lineTo(C + R * Math.cos(start), C + R * Math.sin(start)); sc.stroke();
+  // target
+  if (blip) {
+    const d = ((ang - blip.b) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI), glow = Math.max(.2, 1 - d / (2 * Math.PI));
+    const x = C + blip.r * R * Math.sin(blip.b), y = C - blip.r * R * Math.cos(blip.b);
+    sc.fillStyle = `rgba(224,162,58,${glow})`; sc.shadowColor = "#e0a23a"; sc.shadowBlur = 16 * glow;
+    sc.beginPath(); sc.arc(x, y, 8, 0, 7); sc.fill(); sc.shadowBlur = 0;
+    sc.strokeStyle = `rgba(241,236,213,${.35 + .65 * glow})`; sc.lineWidth = 2; sc.strokeRect(x - 18, y - 18, 36, 36);
+    if (blip.label) { sc.fillStyle = "#f1ecd5"; sc.font = "bold 17px Consolas"; sc.textAlign = x > C ? "right" : "left";
+      sc.fillText(blip.label, x + (x > C ? -26 : 26), y - 26); }
+  }
+  sc.fillStyle = "#6fd36a"; sc.beginPath(); sc.arc(C, C, 6, 0, 7); sc.fill();
+  ang = (ang + (busy ? 0.06 : 0.022)) % (2 * Math.PI);
+  requestAnimationFrame(drawScope);
+}
+drawScope();
+
+/* ---------- plots ---------- */
+function clearPlot(cv) {
+  const g = cv.getContext("2d"); g.fillStyle = "#0b1208"; g.fillRect(0, 0, cv.width, cv.height);
+  g.strokeStyle = "rgba(61,70,48,0.8)"; g.lineWidth = 1;
+  for (let x = 0; x < cv.width; x += 50) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, cv.height); g.stroke(); }
+  for (let y = 0; y < cv.height; y += 45) { g.beginPath(); g.moveTo(0, y); g.lineTo(cv.width, y); g.stroke(); }
+  return g;
+}
+function drawSignal(raw, clean) {
+  const cv = $("sig"), g = clearPlot(cv), W = cv.width, H = cv.height;
+  [[raw, "#8a8770", 1.2], [clean, "#6fd36a", 2]].forEach(([s, col, lw]) => {
+    if (!s) return;
+    g.strokeStyle = col; g.lineWidth = lw; g.beginPath();
+    s.forEach((v, i) => { const x = i / (s.length - 1) * W, y = H / 2 - v * H * .44; i ? g.lineTo(x, y) : g.moveTo(x, y); });
+    g.stroke();
+  });
+}
+const STOPS = [[0, [8, 12, 6]], [.35, [30, 80, 30]], [.65, [110, 210, 100]], [.85, [224, 162, 58]], [1, [250, 245, 220]]];
+function cmap(v) {
+  for (let i = 1; i < STOPS.length; i++) if (v <= STOPS[i][0]) {
+    const [a, ca] = STOPS[i - 1], [b, cb] = STOPS[i], t = (v - a) / (b - a);
+    return ca.map((c, k) => Math.round(c + t * (cb[k] - c)));
+  }
+  return STOPS[STOPS.length - 1][1];
+}
+function drawFinger(img) {
+  const cv = $("finger"), g = cv.getContext("2d");
+  if (!img) { clearPlot(cv); return; }
+  const h = img.length, w = img[0].length, off = document.createElement("canvas");
+  off.width = w; off.height = h;
+  const og = off.getContext("2d"), d = og.createImageData(w, h);
+  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
+    const [R_, G_, B_] = cmap(img[h - 1 - r][c] / 255), i = (r * w + c) * 4;     // low Doppler at the bottom
+    d.data[i] = R_; d.data[i + 1] = G_; d.data[i + 2] = B_; d.data[i + 3] = 255;
+  }
+  og.putImageData(d, 0, 0);
+  g.imageSmoothingEnabled = true; g.drawImage(off, 0, 0, cv.width, cv.height);
+}
+clearPlot($("sig")); clearPlot($("finger"));
+
+/* ---------- pipeline animation ---------- */
+function setStep(k) {
+  document.querySelectorAll("#pipeline .step").forEach((s, i) => { s.classList.toggle("done", i < k); s.classList.toggle("now", i === k); });
+}
+
+/* ---------- decision panel ---------- */
+function renderDecision(r) {
+  const unsure = r.predicted === "unknown";
+  const icon = unsure ? ICONS.mystery : ICONS[r.predicted];
+  const truthHtml = hidden
+    ? `<button class="reveal" id="revealbtn">Reveal actual target</button>`
+    : truthLine(r);
+  $("verdict").innerHTML = `
+    <div class="verdict ${unsure ? "unsure" : ""}">
+      <div class="k">Identified as</div>
+      <svg viewBox="0 0 44 30">${icon}</svg>
+      <div class="cls">${unsure ? "NOT SURE" : NAMES[r.predicted].toUpperCase()}</div>
+      <div class="conf">${unsure ? "BEST GUESS " + NAMES[r.best_guess].toUpperCase() + " · " : "CONFIDENCE "}${Math.round(r.confidence * 100)}%</div>
+      <span class="badge ${r.physics_changed ? "warn" : "ok"}">${r.physics_changed ? "⚠ PHYSICS CHECK CORRECTED THE AI" : "✔ PHYSICS CHECK PASSED"}</span>
+    </div>
+    <div id="truthbox">${truthHtml}</div>`;
+  if (hidden) $("revealbtn").onclick = () => { hidden = false; $("truthbox").innerHTML = truthLine(r); updateBlipLabel(r); };
+  const top = Math.max(...r.probs);
+  $("bars").innerHTML = r.class_names.map((c, i) => `
+    <div class="bar ${r.probs[i] === top ? "top" : ""}"><span>${NAMES[c]}</span><div class="t"><div class="f"></div></div><span class="p">${(r.probs[i] * 100).toFixed(r.probs[i] < .995 && r.probs[i] > .005 ? 1 : 0)}%</span></div>`).join("");
+  requestAnimationFrame(() => document.querySelectorAll("#bars .f").forEach((el, i) => el.style.width = (r.probs[i] * 100) + "%"));
+  $("reasons").innerHTML = [...r.reasons, ...(r.physics_changed ? [r.physics_note] : [])].map(x => `<li>${x}</li>`).join("");
+}
+function truthLine(r) {
+  const correct = r.predicted === r.true_class;
+  const cls = r.predicted === "unknown" ? "" : correct ? "y" : "x";
+  const txt = r.predicted === "unknown" ? "the system did not guess" : correct ? "✔ CORRECT" : "✖ WRONG";
+  return `<div class="truth ${cls}">Actual target: ${NAMES[r.true_class].toUpperCase()} — ${txt}</div>`;
+}
+function updateBlipLabel(r) { if (blip) blip.label = "TGT · " + (r.predicted === "unknown" ? "UNKNOWN" : NAMES[r.predicted].toUpperCase()); }
+
+function addHistory(r) {
+  stats.n++; if (r.predicted === r.true_class) stats.ok++;
+  $("t-n").textContent = stats.n; $("t-ok").textContent = stats.ok; $("t-acc").textContent = Math.round(100 * stats.ok / stats.n) + "%";
+  const li = document.createElement("li");
+  const mark = r.predicted === "unknown" ? `<span class="q">?</span>` : r.predicted === r.true_class ? `<span class="y">✔</span>` : `<span class="x">✖</span>`;
+  li.innerHTML = `${mark}<span>${NAMES[r.true_class]} → ${NAMES[r.predicted]}</span><span>${Math.round(r.confidence * 100)}%</span>`;
+  $("history").prepend(li);
+}
+
+/* ---------- scan ---------- */
+$("scan").onclick = async () => {
+  if (busy) return;
+  busy = true; $("scan").disabled = true; $("scan").textContent = "Scanning…";
+  $("statusdot").classList.add("busy"); $("status").textContent = "SCANNING";
+  hidden = selected === "mystery";
+  const target = hidden ? CLASSES[Math.floor(Math.random() * 4)] : selected;
+  blip = { b: Math.random() * 2 * Math.PI, r: .35 + Math.random() * .5, label: "" };
+  setStep(0); drawSignal(null, null); drawFinger(null);
+  const req = fetch("/api/scan", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ target, snr_db: +$("snr").value, clutter: +$("clutter").value }) });
+  try {
+    const resp = await req;
+    if (resp.status === 401) { location.href = "/"; return; }
+    const r = await resp.json();
+    if (r.error) throw new Error(r.error);
+    if (!r.detected) {
+      setStep(-1);
+      $("verdict").innerHTML = `<div class="placeholder">NO DETECTION<br>The echo was too weak or hidden in clutter after ${r.attempts} looks.<br>Try a stronger signal.</div>`;
+      $("bars").innerHTML = ""; $("reasons").innerHTML = "<li>Like a real radar: very weak targets are sometimes not detected at all.</li>";
+      blip = null;
+    } else {
+      $("r-range").innerHTML = r.range_km + "<small>km</small>";
+      $("r-snr").innerHTML = (r.snr_db > 0 ? "+" : "") + r.snr_db + "<small>dB</small>";
+      drawSignal(r.raw_signal, null); await sleep(450);
+      setStep(1); drawSignal(r.raw_signal, r.clean_signal); await sleep(450);
+      setStep(2); drawFinger(r.fingerprint);
+      $("r-speed").innerHTML = r.speed_ms.toFixed(0) + "<small>m/s</small>"; $("r-kmh").textContent = Math.round(r.speed_ms * 3.6) + " km/h";
+      $("r-rcs").innerHTML = (r.rcs_m2 < 0.1 ? r.rcs_m2.toFixed(3) : r.rcs_m2.toFixed(1)) + "<small>m²</small>";
+      await sleep(450);
+      setStep(3); renderDecision(r);
+      if (!hidden) updateBlipLabel(r); else blip.label = "TGT · ?";
+      addHistory(r);
+      $("scantime").textContent = `processed in ${r.time_s} s`;
+      await sleep(300); setStep(4);
+    }
+  } catch (e) {
+    $("verdict").innerHTML = `<div class="placeholder">ERROR<br>${e.message || "server not reachable"}</div>`;
+  }
+  busy = false; $("scan").disabled = false; $("scan").textContent = "▶ Scan";
+  $("statusdot").classList.remove("busy"); $("status").textContent = "SYSTEM READY";
+};
+</script>
+</body>
+</html>

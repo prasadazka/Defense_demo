@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ABHIJNA — Sign in</title>
+<style>
+  :root {
+    --bg:#15180f; --hdr:#1c2014; --panel:#22271a; --panel-2:#2a3020; --line:#3d4630; --line-2:#56623f;
+    --text:#e6e2cf; --title:#f1ecd5; --muted:#a39f86; --accent:#e0a23a; --accent-d:#b67d1e;
+    --ok:#8cc45a; --radar:#6fd36a; --detail:#c8b27a; --danger:#e0603a;
+    --head:"Bahnschrift SemiBold Condensed","Bahnschrift","Arial Narrow",sans-serif;
+    --mono:"Cascadia Mono",Consolas,monospace; --deva:"Nirmala UI","Mangal",sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: repeating-linear-gradient(45deg, #ffffff05 0 2px, transparent 2px 9px),
+                radial-gradient(900px 600px at 50% 45%, #2a3320, transparent 70%), var(--bg);
+    color: var(--text); font-family: var(--head); letter-spacing: .03em;
+    display: flex; flex-direction: column; min-height: 100vh; overflow: hidden;
+  }
+  .stripe { height: 4px; background: linear-gradient(90deg, #ff9933 0 33.3%, #f6f3ea 33.3% 66.6%, #138808 66.6%); flex: none; }
+  .banner { text-align: center; font: 600 11px/22px var(--mono); letter-spacing: .3em; color: #1a1405;
+            background: repeating-linear-gradient(135deg, var(--accent) 0 14px, #e8b053 14px 28px); flex: none; }
+
+  /* big radar in the background */
+  .bg-radar { position: fixed; left: 50%; top: 52%; width: 980px; height: 980px; transform: translate(-50%, -50%); opacity: .22; pointer-events: none; }
+  .bg-radar .sweep { transform-origin: 500px 500px; animation: spin 6s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .wrap { flex: 1; display: grid; place-items: center; position: relative; z-index: 1; padding: 20px; }
+  .card { width: 400px; background: linear-gradient(180deg, var(--panel), #1b2014); border: 1px solid var(--line);
+          border-radius: 2px; padding: 30px 30px 24px; position: relative; box-shadow: 0 20px 60px #0009; }
+  .card::before, .card::after { content: ""; position: absolute; width: 18px; height: 18px; border: 2px solid var(--accent); }
+  .card::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
+  .card::after { bottom: -1px; right: -1px; border-left: 0; border-top: 0; }
+
+  .brand { text-align: center; margin-bottom: 22px; }
+  .brand svg { width: 74px; height: 74px; }
+  .brand svg .sweep { transform-origin: 50px 50px; animation: spin 3s linear infinite; }
+  .brand h1 { font: 700 30px var(--head); letter-spacing: .38em; color: var(--title); margin-top: 8px; padding-left: .38em; }
+  .brand h1 em { font-style: normal; color: var(--accent); }
+  .brand .deva { font: 600 15px var(--deva); color: var(--detail); margin-top: 2px; }
+  .brand .sub { font: 500 11px var(--head); letter-spacing: .26em; color: var(--muted); text-transform: uppercase; margin-top: 6px; }
+
+  label { display: block; font: 600 11px var(--head); letter-spacing: .24em; text-transform: uppercase; color: var(--muted); margin: 14px 0 6px; }
+  .field { position: relative; }
+  input { width: 100%; padding: 11px 12px; background: #141810; border: 1px solid var(--line); border-radius: 1px;
+          color: var(--title); font: 600 15px var(--mono); letter-spacing: .05em; outline: none; transition: border-color .15s; }
+  input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #e0a23a22; }
+  .eye { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: 0; color: var(--muted);
+         font: 600 10px var(--mono); letter-spacing: .15em; cursor: pointer; padding: 4px; }
+  .eye:hover { color: var(--accent); }
+
+  .btn { width: 100%; margin-top: 22px; padding: 13px; border: 0; border-radius: 1px; cursor: pointer;
+         font: 700 15px var(--head); letter-spacing: .34em; text-transform: uppercase; color: #1a1405;
+         background: linear-gradient(180deg, #e8b053, var(--accent) 60%, var(--accent-d)); }
+  .btn:hover { filter: brightness(1.07); }
+  .btn:disabled { opacity: .6; cursor: wait; }
+  .error { min-height: 18px; margin-top: 10px; font: 600 12px var(--mono); color: var(--danger); text-align: center; letter-spacing: .05em; }
+
+  /* small demo-credentials dropdown */
+  details.demo { margin-top: 6px; border: 1px dashed var(--line-2); border-radius: 1px; font: 12px var(--mono); }
+  details.demo summary { cursor: pointer; list-style: none; padding: 7px 10px; color: var(--muted); letter-spacing: .12em;
+                         display: flex; justify-content: space-between; align-items: center; user-select: none; }
+  details.demo summary::-webkit-details-marker { display: none; }
+  details.demo summary::after { content: "▾"; color: var(--accent); transition: transform .15s; }
+  details.demo[open] summary::after { transform: rotate(180deg); }
+  details.demo summary:hover { color: var(--title); }
+  .acc { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 8px 10px; border-top: 1px solid var(--line); cursor: pointer; }
+  .acc:hover { background: #e0a23a14; }
+  .acc .role { color: var(--accent); font-weight: 600; letter-spacing: .12em; font-size: 11px; }
+  .acc .use { color: var(--muted); font-size: 10px; letter-spacing: .1em; align-self: center; }
+  .acc code { color: var(--title); font-family: var(--mono); }
+  .acc .creds { grid-column: 1 / -1; color: var(--muted); }
+
+  footer { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; padding: 10px 24px 14px;
+           font: 10.5px var(--mono); letter-spacing: .14em; color: var(--muted); border-top: 1px solid var(--line); background: #1c2014cc; flex: none; }
+  .motif { width: 180px; height: 12px; }
+</style>
+</head>
+<body>
+  <div class="stripe"></div>
+  <div class="banner">DEMONSTRATION SYSTEM &nbsp;•&nbsp; AUTHORISED ACCESS ONLY</div>
+
+  <!-- background radar -->
+  <svg class="bg-radar" viewBox="0 0 1000 1000" aria-hidden="true">
+    <defs><radialGradient id="sw"><stop offset="0" stop-color="#6fd36a" stop-opacity="0"/><stop offset="1" stop-color="#6fd36a" stop-opacity=".55"/></radialGradient></defs>
+    <g fill="none" stroke="#6fd36a" stroke-width="1.5" opacity=".6">
+      <circle cx="500" cy="500" r="120"/><circle cx="500" cy="500" r="240"/><circle cx="500" cy="500" r="360"/><circle cx="500" cy="500" r="480"/>
+    </g>
+    <g id="bgspokes" stroke="#6fd36a" stroke-width="1" opacity=".35"></g>
+    <g class="sweep"><path d="M500 500 L500 20 A480 480 0 0 1 839.4 160.6 Z" fill="url(#sw)"/></g>
+  </svg>
+
+  <div class="wrap">
+    <form class="card" id="form" autocomplete="off">
+      <div class="brand">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="46" fill="#22271a" stroke="#c8b27a" stroke-width="3"/>
+          <g id="spokes" stroke="#6fd36a" stroke-width="1.2" opacity=".8"></g>
+          <g class="sweep"><path d="M50 50 L50 4 A46 46 0 0 1 89.8 27 Z" fill="#e0a23a" opacity=".6"/></g>
+          <circle cx="50" cy="50" r="6" fill="#6fd36a" stroke="#f1ecd5" stroke-width="1.5"/>
+        </svg>
+        <h1>ABHI<em>JNA</em></h1>
+        <div class="deva">अभिज्ञा</div>
+        <div class="sub">AI Radar Target Recognition</div>
+      </div>
+
+      <label for="u">Username</label>
+      <div class="field"><input id="u" name="username" spellcheck="false" autofocus></div>
+      <label for="p">Password</label>
+      <div class="field">
+        <input id="p" name="password" type="password">
+        <button type="button" class="eye" id="eye">SHOW</button>
+      </div>
+
+      <button class="btn" id="go" type="submit">Sign in</button>
+      <div class="error" id="err"></div>
+
+      <details class="demo">
+        <summary>DEMO CREDENTIALS</summary>
+        <div class="acc" data-u="operator" data-p="Radar@123">
+          <span class="role">OPERATOR</span><span class="use">click to fill</span>
+          <span class="creds"><code>operator</code> / <code>Radar@123</code></span>
+        </div>
+        <div class="acc" data-u="commander" data-p="Command@123">
+          <span class="role">COMMANDER</span><span class="use">click to fill</span>
+          <span class="creds"><code>commander</code> / <code>Command@123</code></span>
+        </div>
+      </details>
+    </form>
+  </div>
+
+  <footer>
+    <span>LOCAL SYSTEM • NO INTERNET CONNECTION</span>
+    <svg class="motif" viewBox="0 0 180 12" aria-hidden="true"><defs><pattern id="m" width="15" height="12" patternUnits="userSpaceOnUse">
+      <path d="M0 6 L3.75 2 L7.5 6 L3.75 10 Z" fill="none" stroke="#c8b27a" stroke-width=".9"/><circle cx="11.25" cy="6" r="1.5" fill="#e0a23a"/></pattern></defs>
+      <rect width="180" height="12" fill="url(#m)"/></svg>
+    <span id="clock">--:--:-- IST</span>
+  </footer>
+
+<script>
+function spokes(id, cx, r, n) {
+  const g = document.getElementById(id);
+  for (let i = 0; i < n; i++) {
+    const a = i / n * 2 * Math.PI, l = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    l.setAttribute("x1", cx); l.setAttribute("y1", cx);
+    l.setAttribute("x2", (cx + r * Math.sin(a)).toFixed(1)); l.setAttribute("y2", (cx - r * Math.cos(a)).toFixed(1));
+    g.appendChild(l);
+  }
+}
+spokes("spokes", 50, 46, 24); spokes("bgspokes", 500, 480, 24);
+
+const tick = () => document.getElementById("clock").textContent =
+  new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour12: false }) + " IST";
+setInterval(tick, 1000); tick();
+
+const u = document.getElementById("u"), p = document.getElementById("p"), err = document.getElementById("err");
+document.getElementById("eye").onclick = e => {
+  const show = p.type === "password"; p.type = show ? "text" : "password"; e.target.textContent = show ? "HIDE" : "SHOW";
+};
+document.querySelectorAll(".acc").forEach(a => a.onclick = () => {
+  u.value = a.dataset.u; p.value = a.dataset.p; err.textContent = ""; a.closest("details").open = false; document.getElementById("go").focus();
+});
+
+document.getElementById("form").onsubmit = async e => {
+  e.preventDefault();
+  const btn = document.getElementById("go"); btn.disabled = true; err.textContent = "";
+  try {
+    const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" },
+                                          body: JSON.stringify({ username: u.value, password: p.value }) });
+    if (r.ok) { btn.textContent = "ACCESS GRANTED"; setTimeout(() => location.href = "/", 350); return; }
+    err.textContent = (await r.json()).error || "Sign in failed";
+  } catch { err.textContent = "Server not reachable — is dashboard.server running?"; }
+  btn.disabled = false;
+};
+</script>
+</body>
+</html>

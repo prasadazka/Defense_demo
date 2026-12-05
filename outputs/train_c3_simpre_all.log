@@ -1,0 +1,27 @@
+Initialised from c3_sim_only.pt (trained on sim77_3class.h5)
+Mode: image   Dataset: kth_3class.h5   Split: measurement   Balanced sampling: 12000 per epoch
+Classes: ['drone', 'bird', 'human']
+Train 35792 / val 21480 / test 15316 images
+Model: 97,779 parameters
+
+epoch  train loss  train acc  val loss  val acc  val bal        lr   time
+    1      0.5302     81.8%    0.2490   90.0%   87.3%   3.0e-04    59s   <- saved
+    2      0.3512     86.8%    0.1917   92.8%   88.9%   3.0e-04    61s   <- saved
+    3      0.2976     88.5%    0.1777   93.4%   90.0%   3.0e-04    59s   <- saved
+    4      0.2788     89.7%    0.1653   93.9%   90.2%   3.0e-04    59s   <- saved
+    5      0.2532     90.9%    0.1709   93.7%   91.6%   3.0e-04    73s 
+    6      0.2420     91.2%    0.1428   94.7%   92.0%   3.0e-04    66s   <- saved
+    7      0.2201     92.1%    0.1426   94.7%   91.7%   3.0e-04    68s   <- saved
+    8      0.2144     92.2%    0.1306   95.3%   91.6%   3.0e-04    72s   <- saved
+    9      0.2246     92.0%    0.1388   94.9%   91.8%   3.0e-04    72s 
+   10      0.2194     91.9%    0.1318   95.1%   92.2%   3.0e-04    72s 
+   11      0.2085     92.5%    0.1476   94.5%   92.5%   1.5e-04    62s 
+   12      0.1907     93.2%    0.1455   94.7%   92.5%   1.5e-04    59s 
+   13      0.1991     92.8%    0.1348   95.2%   91.7%   1.5e-04    60s 
+
+Early stop: no improvement for 5 epochs.
+
+Best model: epoch 8, val loss 0.1306, val acc 95.3%, val balanced acc 91.6%
+Total training time: 14.0 min
+Saved model   : E:\AZKASHINE\Radar_Project\outputs\models\c3_simpre_all.pt
+Saved curves  : E:\AZKASHINE\Radar_Project\outputs\figures\step2_training_c3_simpre_all.png

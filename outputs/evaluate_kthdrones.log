@@ -1,0 +1,93 @@
+Model   : kthdrones_paper.pt (mode 'image', epoch 23, val acc 80.7%)
+Dataset : kth_drones.h5   Split: paper
+Test set: 6000 unseen images
+
+TEST ACCURACY: 81.6%  (4896/6000 correct)
+BALANCED ACCURACY (every class counts equally): 81.6%
+
+class        precision  recall     f1
+D1               87.2%   94.0%  0.905
+D2               97.3%   87.7%  0.923
+D3               69.6%   89.5%  0.783
+D4               86.6%   56.2%  0.682
+D5               81.4%   81.2%  0.813
+D6               74.4%   81.0%  0.776
+
+Confusion matrix (rows = true, columns = predicted):
+                      D1          D2          D3          D4          D5          D6
+D1                   940           1          45           0          13           1
+D2                    27         877          75           5          11           5
+D3                    48           4         895           2          38          13
+D4                    16          10          65         562         103         244
+D5                    32           4         114          23         812          15
+D6                    15           5          92          57          21         810
+
+Accuracy vs range:
+    0..25  m  :  81.2%  (2053 images)
+   25..50  m  :  77.3%  (2155 images)
+   50..75  m  :  86.9%  (1120 images)
+   75..100 m  :  84.4%  (360 images)
+  100..200 m  :  92.0%  (312 images)
+
+If the AI says 'unknown' below a confidence threshold:
+  threshold 0.50: answers  91.0% of targets, accuracy of those answers  85.2%
+  threshold 0.70: answers  68.4% of targets, accuracy of those answers  92.6%
+  threshold 0.80: answers  56.0% of targets, accuracy of those answers  95.5%
+  threshold 0.90: answers  39.3% of targets, accuracy of those answers  97.8%
+  threshold 0.95: answers  27.2% of targets, accuracy of those answers  99.1%
+
+Saved: E:\AZKASHINE\Radar_Project\outputs\figures\step2_evaluation_kthdrones_paper.png
+       E:\AZKASHINE\Radar_Project\outputs\figures\step2_mistakes_kthdrones_paper.png
+       E:\AZKASHINE\Radar_Project\outputs\models\kthdrones_paper_test_metrics.json
+
+================================================================================
+
+Model   : kthdrones_strict.pt (mode 'image', epoch 3, val acc 58.7%)
+Dataset : kth_drones.h5   Split: measurement
+Test set: 12459 unseen images
+
+TEST ACCURACY: 53.5%  (6661/12459 correct)
+BALANCED ACCURACY (every class counts equally): 57.8%
+
+class        precision  recall     f1
+D1               62.4%   81.5%  0.707
+D2               90.1%   80.7%  0.851
+D3               46.6%   13.7%  0.212
+D4               91.6%   16.7%  0.282
+D5               36.8%   90.6%  0.524
+D6               65.9%   63.3%  0.646
+
+Confusion matrix (rows = true, columns = predicted):
+                      D1          D2          D3          D4          D5          D6
+D1                   922           0          53           0         151           5
+D2                    23        1399          22           3         271          16
+D3                   299         143         371           0        1847          39
+D4                    63           5         109         392        1264         517
+D5                    62           1          93          13        2322          71
+D6                   109           4         148          20         447        1255
+
+Accuracy vs range:
+    0..25  m  :  62.2%  (3087 images)
+   25..50  m  :  46.5%  (8135 images)
+   50..75  m  :  41.5%  (369 images)
+   75..100 m  :  12.2%  (41 images)
+  100..200 m  :  96.9%  (827 images)
+
+If the AI says 'unknown' below a confidence threshold:
+  threshold 0.50: answers  81.9% of targets, accuracy of those answers  58.5%
+  threshold 0.70: answers  56.7% of targets, accuracy of those answers  66.5%
+  threshold 0.80: answers  45.5% of targets, accuracy of those answers  71.1%
+  threshold 0.90: answers  31.6% of targets, accuracy of those answers  78.2%
+  threshold 0.95: answers  21.3% of targets, accuracy of those answers  86.2%
+
+Saved: E:\AZKASHINE\Radar_Project\outputs\figures\step2_evaluation_kthdrones_strict.png
+       E:\AZKASHINE\Radar_Project\outputs\figures\step2_mistakes_kthdrones_strict.png
+       E:\AZKASHINE\Radar_Project\outputs\models\kthdrones_strict_test_metrics.json
+
+================================================================================
+
+model                       mode       test acc
+kthdrones_paper.pt          image         81.6%
+kthdrones_strict.pt         image         53.5%
+
+Comparison figure: E:\AZKASHINE\Radar_Project\outputs\figures\step2_model_comparison.png

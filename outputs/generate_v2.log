@@ -1,0 +1,30 @@
+Generating 1000 samples x 4 classes = 4000 samples, 160 chunks, 4 workers
+  8/160 chunks done  (   64 s elapsed, ~ 1219 s left)
+  16/160 chunks done  (  124 s elapsed, ~ 1116 s left)
+  24/160 chunks done  (  179 s elapsed, ~ 1014 s left)
+  32/160 chunks done  (  243 s elapsed, ~  972 s left)
+  40/160 chunks done  (  299 s elapsed, ~  896 s left)
+  48/160 chunks done  (  346 s elapsed, ~  807 s left)
+  56/160 chunks done  (  392 s elapsed, ~  727 s left)
+  64/160 chunks done  (  439 s elapsed, ~  658 s left)
+  72/160 chunks done  (  483 s elapsed, ~  590 s left)
+  80/160 chunks done  (  528 s elapsed, ~  528 s left)
+  88/160 chunks done  (  576 s elapsed, ~  471 s left)
+  96/160 chunks done  (  622 s elapsed, ~  415 s left)
+  104/160 chunks done  (  668 s elapsed, ~  360 s left)
+  112/160 chunks done  (  713 s elapsed, ~  306 s left)
+  120/160 chunks done  (  756 s elapsed, ~  252 s left)
+  128/160 chunks done  (  812 s elapsed, ~  203 s left)
+  136/160 chunks done  (  869 s elapsed, ~  153 s left)
+  144/160 chunks done  (  920 s elapsed, ~  102 s left)
+  152/160 chunks done  (  974 s elapsed, ~   51 s left)
+  160/160 chunks done  ( 1030 s elapsed, ~    0 s left)
+
+Saved 4000 images (4000, 128, 128) to E:\AZKASHINE\Radar_Project\data\processed\dataset_v2.h5  (47.9 MB)
+Total time: 1033 s
+
+class        samples  attempts  missed  miss rate
+fighter         1000      1000       0      0.0%
+helicopter      1000      1026      26      2.5%
+drone           1000      1000       0      0.0%
+bird            1000      1240     240     19.4%
