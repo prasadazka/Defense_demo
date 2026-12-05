@@ -16,6 +16,7 @@ A local web dashboard (no internet needed). Every scan simulates a new random ta
 .venv\Scripts\python -m dashboard.server
 ```
 Open http://127.0.0.1:8050. The demo accounts are shown on the login page.
+Each scan adds a row to the **Detection report** (range, radial velocity, track speed, echo size in dBsm, detection strength, Doppler spread, blade flash rate, AI answer, physics check), which can be exported as CSV. The measured values come from `src/processing/measurements.py`.
 The login is for demonstration only and is not real security.
 
 ## Results (honest summary)

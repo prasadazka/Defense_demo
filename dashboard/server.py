@@ -30,6 +30,7 @@ import json
 import secrets
 import threading
 import time
+from datetime import datetime, timezone
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -41,6 +42,7 @@ from src.ai.data import measure_features
 from src.ai.model import RadarCNN
 from src.ai.physics import SPEED_LIMITS, apply_speed_limits, decode_speed
 from src.dataset.generate import MAX_CELL_ERROR, spectrogram_to_image
+from src.processing.measurements import doppler_spread_ms, flash_rate_hz, radial_velocity_ms
 from src.processing.processing import target_contrast_db, process
 from src.simulator.radar_config import SPEED_OF_LIGHT
 from src.simulator.simulator import RadarSimulator
@@ -99,6 +101,10 @@ class Engine:
         dr = SPEED_OF_LIGHT / (2 * cfg.sample_rate)
         cnr_db = 20.0 + 2.5 * float(np.clip(clutter, 0, 10))      # slider 0..10 -> 20..45 dB (training range)
         t0 = time.perf_counter()
+        scan_time = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+        # Bearing of the simulated target. The simulation is 1-D along the line of sight, so the
+        # azimuth does not change the echo; it is a scenario value, drawn from its own generator.
+        azimuth = float(np.random.default_rng(None if seed is None else seed + 1).uniform(0, 360))
 
         # 1. One target, up to MAX_ATTEMPTS looks at it (new noise each look). No truth is used here.
         tgt = random_target(target if target != EMPTY else "fighter", rng)
@@ -111,7 +117,9 @@ class Engine:
                 break
         else:
             return {"detected": False, "attempts": MAX_ATTEMPTS, "true_class": target,
-                    "time_s": round(time.perf_counter() - t0, 2)}
+                    "time_s": round(time.perf_counter() - t0, 2),
+                    "report": {"scan_time_utc": scan_time, "azimuth_deg": round(azimuth, 1),
+                               "snr_db": snr_db, "clutter_db": cnr_db, "looks": MAX_ATTEMPTS}}
 
         # Truth, used only for scoring / the Reveal: was the accepted detection really the target?
         mid_range = tgt.range0 + tgt.radial_velocity * cfg.dwell_time / 2
@@ -141,6 +149,26 @@ class Engine:
         clean = res.filtered[seg, cell].real
         norm = lambda s: (s / (np.max(np.abs(s)) + 1e-12)).round(3).tolist()
 
+        # 5. Detection report: values MEASURED from the processed data (src.processing.measurements)
+        range_m = float(res.range_axis[cell])
+        flash = flash_rate_hz(res.spectrogram, res.spec_freqs, res.spec_times)
+        report = {
+            "scan_time_utc": scan_time,
+            "azimuth_deg": round(azimuth, 1),
+            "elevation_deg": round(float(np.degrees(tgt.elevation)), 1) if target != EMPTY else None,
+            "range_km": round(range_m / 1000, 2),
+            "radial_velocity_ms": round(radial_velocity_ms(res.rd_power, res.doppler_axis, cell, cfg.wavelength, DETECT_NOTCH_HZ), 1),
+            "track_speed_ms": round(speed, 1),
+            "rcs_m2": round(rcs_m2, 3),
+            "rcs_dbsm": round(10 * np.log10(rcs_m2), 1),
+            "snr_db": snr_db,
+            "clutter_db": cnr_db,
+            "contrast_db": round(target_contrast_db(res.rd_power, res.doppler_axis, cell, DETECT_NOTCH_HZ), 1),
+            "looks": attempt,
+            "doppler_spread_ms": round(doppler_spread_ms(res.spectrogram, res.spec_freqs, cfg.wavelength, cfg.prf), 1),
+            "flash_rate_hz": None if flash is None else round(flash, 1),
+        }
+
         return {
             "detected": True,
             "attempts": attempt,
@@ -154,7 +182,7 @@ class Engine:
             "probs_ai": [round(float(p), 4) for p in probs_ai],
             "physics_changed": ai_best != best,
             "physics_note": self._physics_note(speed, probs_ai, probs),
-            "range_km": round(float(tgt.range0) / 1000, 2),
+            "range_km": report["range_km"],
             "speed_ms": round(speed, 1),
             "rcs_m2": round(rcs_m2, 3),
             "snr_db": snr_db,
@@ -162,6 +190,7 @@ class Engine:
             "raw_signal": norm(raw),
             "clean_signal": norm(clean),
             "reasons": self._reasons(best, confidence, speed, rcs_m2),
+            "report": report,
             "model": self.model_name,
             "time_s": round(time.perf_counter() - t0, 2),
         }

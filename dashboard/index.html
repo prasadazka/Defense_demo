@@ -148,12 +148,35 @@
   .reasons li { display: grid; grid-template-columns: 14px 1fr; gap: 8px; }
   .reasons li::before { content: "◆"; color: var(--detail); font-size: 9px; margin-top: 4px; }
 
+
+  /* detection report (full width under the three columns) */
+  .report-wrap { padding: 0 24px 20px; }
+  .rep-note { font: 12px "Segoe UI", sans-serif; color: var(--muted); margin: -4px 0 10px; line-height: 1.45; }
+  .rep-note b { color: var(--text); font-weight: 600; }
+  .csvbtn { background: none; border: 1px solid var(--accent); color: var(--accent); font: 600 10.5px var(--mono); letter-spacing: .12em;
+            padding: 4px 10px; cursor: pointer; text-transform: uppercase; }
+  .csvbtn:hover { background: #e0a23a1c; }
+  .tablewrap { max-height: 300px; overflow: auto; border: 1px solid var(--line); }
+  table.rep { width: 100%; border-collapse: collapse; font: 11px var(--mono); white-space: nowrap; }
+  table.rep th { position: sticky; top: 0; background: var(--panel-2); color: var(--muted); font: 600 9.5px var(--head); letter-spacing: .05em;
+                 text-transform: uppercase; text-align: right; padding: 6px 6px; border-bottom: 1px solid var(--line-2); white-space: normal; vertical-align: bottom; }
+  table.rep th small { display: block; font: 500 9.5px var(--mono); letter-spacing: 0; text-transform: none; color: #7f7b66; }
+  table.rep td { text-align: right; padding: 5px 6px; border-bottom: 1px dashed var(--line); color: var(--text); }
+  table.rep th.l, table.rep td.l { text-align: left; }
+  table.rep tr:first-child td { background: #e0a23a0d; }
+  table.rep td.hid { color: #7f7b66; font-style: italic; }
+  .warnmark { color: var(--accent); }
+  table.rep td.nd { color: var(--accent); text-align: center; letter-spacing: .14em; }
+  table.rep td .y { color: var(--ok); } table.rep td .x { color: var(--danger); } table.rep td .q { color: var(--accent); }
+  table.rep td.empty { text-align: center; color: var(--muted); padding: 14px; }
+
   footer { display: flex; justify-content: space-between; align-items: center; padding: 8px 24px 12px; border-top: 1px solid var(--line);
            font: 10.5px var(--mono); letter-spacing: .12em; color: var(--muted); background: var(--hdr); }
   .motif { width: 180px; height: 12px; }
   /* smaller laptops: keep three columns, make the side columns narrower */
   @media (max-width: 1400px) {
     main { grid-template-columns: 230px minmax(0, 1fr) 290px; gap: 14px; padding: 14px 16px 18px; }
+    .report-wrap { padding: 0 16px 18px; }
     header { padding: 10px 16px; gap: 10px; }
     .scope-row { grid-template-columns: 250px 1fr; gap: 14px; }
     #scope { width: 250px; height: 250px; }
@@ -303,6 +326,27 @@
   </section>
 </main>
 
+<section class="report-wrap">
+  <div class="panel">
+    <h2><span class="n">10</span>Detection report<span class="right"><button class="csvbtn" id="csv">⇩ Export CSV</button></span></h2>
+    <div class="rep-note">How each answer was reached. Every value is <b>measured from the radar signal</b> of that scan
+      (radial velocity from the Doppler peak, range from the detected cell, spread and flash rate from the fingerprint);
+      track speed and echo size come from the simulated tracker. Azimuth and elevation are part of the <b>simulated scenario</b>.
+      Radial velocity: <b>−</b> = approaching; it folds (aliases) above ±225 m/s at this PRF.
+      <span class="warnmark">⚠</span> = radial reading larger than the track speed: the body is hidden in the clutter notch and a moving part (e.g. a propeller) was measured instead.</div>
+    <div class="tablewrap"><table class="rep">
+      <thead><tr>
+        <th>#</th><th class="l">Time<small>IST</small></th><th>Azimuth<small>deg</small></th><th>Elevation<small>deg</small></th>
+        <th>Range<small>km</small></th><th>Radial velocity<small>m/s</small></th><th>Track speed<small>m/s · km/h</small></th>
+        <th>Echo size<small>dBsm · m²</small></th><th>Signal<small>SNR dB</small></th><th>Detection<small>dB above bg</small></th>
+        <th>Looks</th><th>Doppler spread<small>m/s</small></th><th>Blade flash<small>Hz</small></th>
+        <th class="l">AI answer</th><th>Confidence</th><th class="l">Physics</th><th class="l">Actual</th>
+      </tr></thead>
+      <tbody id="repbody"><tr><td colspan="17" class="empty">No scans yet. Press SCAN.</td></tr></tbody>
+    </table></div>
+  </div>
+</section>
+
 <footer>
   <span>ABHIJNA • AI RADAR TARGET RECOGNITION</span>
   <svg class="motif" viewBox="0 0 180 12" aria-hidden="true"><defs><pattern id="m" width="15" height="12" patternUnits="userSpaceOnUse">
@@ -318,6 +362,7 @@ document.querySelectorAll(".target").forEach(b => ICONS[b.dataset.cls] = b.query
 const CLASSES = ["fighter", "helicopter", "drone", "bird"];
 let selected = "fighter", busy = false, last = null, hidden = false;
 const stats = { n: 0, ok: 0, det: 0, miss: 0 };
+const reports = [];                 // { id, r, hidden } newest first
 
 /* ---------- helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -460,6 +505,8 @@ function renderDecision(r) {
     <div id="truthbox">${truthHtml}</div>`;
   if (hidden) $("revealbtn").onclick = () => {
     hidden = false; $("truthbox").innerHTML = truthLine(r); updateBlipLabel(r); showMeasurements(r); showReasons(r);
+    const e = reports.find(x => x.r === r); if (e) { e.hidden = false; renderReport(); }
+    if (blip) blip.r = blipRadius(r);
   };
   const top = Math.max(...r.probs);
   $("bars").innerHTML = r.class_names.map((c, i) => `
@@ -509,6 +556,69 @@ function addHistory(r) {
   $("history").prepend(li);
 }
 
+
+/* ---------- detection report ---------- */
+const SCOPE_RANGE_KM = 30;
+function blipRadius(r) { return Math.min(.95, Math.max(.08, r.report.range_km / SCOPE_RANGE_KM)); }
+const istTime = iso => new Date(iso).toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour12: false });
+const istDate = iso => new Date(iso).toLocaleDateString("en-GB", { timeZone: "Asia/Kolkata" });
+function reportFields(e) {
+  const r = e.r, p = r.report, H = "hidden";
+  if (!r.detected) return { id: e.id, time: istTime(p.scan_time_utc), date: istDate(p.scan_time_utc), az: p.azimuth_deg,
+    snr: p.snr_db, looks: p.looks, detected: false, actual: e.hidden ? H : (NAMES[r.true_class] || r.true_class) + " — MISSED" };
+  const hide = v => e.hidden ? H : v;
+  const correct = r.on_target && r.predicted === r.true_class;
+  const actual = e.hidden ? H : (NAMES[r.true_class] || r.true_class) +
+    (!r.on_target ? " — FALSE ALARM" : r.predicted === "unknown" ? " — no answer" : correct ? " — CORRECT" : " — WRONG");
+  return { id: e.id, time: istTime(p.scan_time_utc), date: istDate(p.scan_time_utc), az: p.azimuth_deg, detected: true,
+    el: hide(p.elevation_deg ?? "—"), range: hide(p.range_km.toFixed(2)),
+    radial: hide(p.radial_velocity_ms.toFixed(1)), radialWarn: Math.abs(p.radial_velocity_ms) > 1.15 * p.track_speed_ms + 3,
+    speed: hide(p.track_speed_ms.toFixed(0)), kmh: hide(Math.round(p.track_speed_ms * 3.6)),
+    dbsm: hide(p.rcs_dbsm.toFixed(1)), m2: hide(p.rcs_m2 < 0.1 ? p.rcs_m2.toFixed(3) : p.rcs_m2.toFixed(1)),
+    snr: p.snr_db, contrast: p.contrast_db, looks: p.looks, spread: p.doppler_spread_ms.toFixed(0),
+    flash: p.flash_rate_hz == null ? "—" : p.flash_rate_hz.toFixed(1),
+    answer: r.predicted === "unknown" ? "NOT SURE (most likely " + NAMES[r.most_likely] + ")" : NAMES[r.predicted],
+    conf: Math.round(r.confidence * 100) + "%", physics: r.physics_changed ? "CORRECTED" : "PASSED",
+    actual, correct, on_target: r.on_target, unsure: r.predicted === "unknown" };
+}
+function renderReport() {
+  if (!reports.length) return;
+  $("repbody").innerHTML = reports.map(e => {
+    const f = reportFields(e), td = (v, cls = "") => `<td class="${cls}${v === "hidden" ? " hid" : ""}">${v}</td>`;
+    if (!f.detected) return `<tr>${td(f.id)}${td(f.time, "l")}${td(f.az.toFixed(0))}<td colspan="7" class="nd">NO DETECTION</td>` +
+      `${td(f.looks)}<td colspan="5"></td>${td(f.actual, "l")}</tr>`;
+    const mark = f.actual === "hidden" ? "" : !f.on_target || (!f.correct && !f.unsure) ? '<span class="x">✖</span> '
+      : f.unsure ? '<span class="q">?</span> ' : '<span class="y">✔</span> ';
+    return `<tr>${td(f.id)}${td(f.time, "l")}${td(f.az.toFixed(0))}${td(f.el)}${td(f.range)}` +
+      `${td(f.radial !== "hidden" && f.radialWarn ? '<span class="warnmark">⚠</span> ' + f.radial : f.radial)}` +
+      `${td(f.speed === "hidden" ? "hidden" : f.speed + " · " + f.kmh)}${td(f.dbsm === "hidden" ? "hidden" : f.dbsm + " · " + f.m2)}` +
+      `${td((f.snr > 0 ? "+" : "") + f.snr)}${td(f.contrast.toFixed(1))}${td(f.looks)}${td(f.spread)}${td(f.flash)}` +
+      `${td(f.answer, "l")}${td(f.conf)}${td(f.physics, "l")}<td class="l${f.actual === "hidden" ? " hid" : ""}">${mark}${f.actual}</td></tr>`;
+  }).join("");
+}
+let reportId = 0;
+function addReport(r) { if (!r.report) return; reports.unshift({ id: ++reportId, r, hidden }); renderReport(); }
+$("csv").onclick = () => {
+  if (!reports.length) return;
+  const cols = [["scan", "id"], ["date_ist", "date"], ["time_ist", "time"], ["azimuth_deg", "az"], ["elevation_deg", "el"],
+    ["range_km", "range"], ["radial_velocity_ms", "radial"], ["track_speed_ms", "speed"], ["track_speed_kmh", "kmh"],
+    ["rcs_dbsm", "dbsm"], ["rcs_m2", "m2"], ["snr_db", "snr"], ["detection_db", "contrast"], ["looks", "looks"],
+    ["doppler_spread_ms", "spread"], ["blade_flash_hz", "flash"], ["ai_answer", "answer"], ["confidence", "conf"],
+    ["physics_check", "physics"], ["actual", "actual"]];
+  const q = v => { v = v == null || v === "—" ? "" : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const rows = [...reports].reverse().map(e => {
+    const f = reportFields(e);
+    if (!f.detected) f.answer = "NO DETECTION";
+    return cols.map(([, k]) => q(f[k])).join(",");
+  });
+  const csv = cols.map(c => c[0]).join(",") + "\n" + rows.join("\n") + "\n";
+  const a = document.createElement("a");
+  const d = new Date(), z = n => String(n).padStart(2, "0");
+  const stamp = `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}`;
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+  a.download = `abhijna_detection_report_simulated_${stamp}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
 /* ---------- scan ---------- */
 $("scan").onclick = async () => {
   if (busy) return;
@@ -516,7 +626,7 @@ $("scan").onclick = async () => {
   $("statusdot").classList.add("busy"); $("status").textContent = "SCANNING";
   hidden = selected === "mystery";
   const target = hidden ? CLASSES[Math.floor(Math.random() * 4)] : selected;
-  blip = { b: Math.random() * 2 * Math.PI, r: .35 + Math.random() * .5, label: "" };
+  blip = null;
   setStep(0); drawSignal(null, null); drawFinger(null);
   const req = fetch("/api/scan", { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ target, snr_db: +$("snr").value, clutter: +$("clutter").value }) });
@@ -530,8 +640,9 @@ $("scan").onclick = async () => {
       $("verdict").innerHTML = `<div class="placeholder">NO DETECTION<br>No echo stood out clearly from noise and clutter in ${r.attempts} looks.<br>Try a stronger signal.</div>`;
       $("bars").innerHTML = ""; $("reasons").innerHTML = "<li>Like a real radar: very weak targets are sometimes not detected at all.</li>";
       ["r-range", "r-speed", "r-rcs"].forEach(id => $(id).innerHTML = "—"); $("r-kmh").textContent = "";
-      blip = null; addHistory(r);
+      blip = null; addHistory(r); addReport(r);
     } else {
+      blip = { b: r.report.azimuth_deg * Math.PI / 180, r: hidden ? .5 : blipRadius(r), label: "" };
       showMeasurements(r);
       $("r-snr").innerHTML = (r.snr_db > 0 ? "+" : "") + r.snr_db + "<small>dB</small>";
       drawSignal(r.raw_signal, null); await sleep(450);
@@ -540,7 +651,7 @@ $("scan").onclick = async () => {
       await sleep(450);
       setStep(3); renderDecision(r);
       if (!hidden) updateBlipLabel(r); else blip.label = "TGT · ?";
-      addHistory(r);
+      addHistory(r); addReport(r);
       $("scantime").textContent = `processed in ${r.time_s} s`;
       await sleep(300); setStep(4);
     }
