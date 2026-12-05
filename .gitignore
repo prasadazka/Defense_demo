@@ -13,4 +13,4 @@ outputs/models/*
 docs/*.pdf
 
 # The dashboard model is committed so the demo runs after cloning
-!outputs/models/radar_both_md.pt
+!outputs/models/abhijna_v1.pt

@@ -2,7 +2,7 @@
 Demo dashboard server: runs the REAL chain for every scan and serves the dashboard page.
 
     button "Scan"  ->  simulator (raw I/Q)  ->  processing (clean + fingerprint)
-                   ->  AI model (radar_both_md)  ->  physics speed check  ->  answer on screen
+                   ->  AI model (abhijna_v1)  ->  physics speed check  ->  answer on screen
 
 Nothing is pre-computed or hard-coded: every scan simulates a new random target of the
 chosen type (random size, speed, angle, blades...) under the chosen conditions.
@@ -42,8 +42,8 @@ from src.simulator.targets import TARGET_CLASSES, random_target
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 HERE = Path(__file__).resolve().parent
-DEFAULT_MODEL = PROJECT_ROOT / "outputs" / "models" / "radar_both_md.pt"
-UNSURE_BELOW = 0.70          # below this confidence the dashboard says "NOT SURE" instead of guessing
+DEFAULT_MODEL = PROJECT_ROOT / "outputs" / "models" / "abhijna_v1.pt"     # = radar_both_md (both + modality dropout)
+UNSURE_BELOW = 0.70          # below this confidence the dashboard answers "NOT SURE"
 MAX_ATTEMPTS = 4             # the radar gets a few looks at the target before reporting "no detection"
 N_SIGNAL_POINTS = 400        # samples of the raw / cleaned signal sent to the page
 SIGNAL_START = 1500           # first pulse shown (the clutter filter needs a few hundred pulses to settle)
@@ -121,7 +121,7 @@ class Engine:
             "attempts": attempt,
             "true_class": target,
             "predicted": self.class_names[best] if confidence >= UNSURE_BELOW else "unknown",
-            "best_guess": self.class_names[best],
+            "most_likely": self.class_names[best],
             "confidence": round(confidence, 3),
             "class_names": self.class_names,
             "probs": [round(float(p), 4) for p in probs],
@@ -162,7 +162,7 @@ class Engine:
             out.append(f"Physics check: a {name} can fly at this speed"
                        + (f" (≥ {vmin:.0f} m/s)" if vmin else "") + (f" (≤ {vmax:.0f} m/s)" if vmax else ""))
         if confidence < UNSURE_BELOW:
-            out.append(f"Confidence only {confidence:.0%}: the system reports NOT SURE instead of guessing")
+            out.append(f"Confidence only {confidence:.0%}: the system reports NOT SURE")
         return out
 
 

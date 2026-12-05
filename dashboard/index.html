@@ -151,12 +151,26 @@
   footer { display: flex; justify-content: space-between; align-items: center; padding: 8px 24px 12px; border-top: 1px solid var(--line);
            font: 10.5px var(--mono); letter-spacing: .12em; color: var(--muted); background: var(--hdr); }
   .motif { width: 180px; height: 12px; }
-  @media (max-width: 1300px) { main { grid-template-columns: 1fr; } .scope-row { grid-template-columns: 1fr; justify-items: center; } }
+  /* smaller laptops: keep three columns, make the side columns narrower */
+  @media (max-width: 1400px) {
+    main { grid-template-columns: 230px minmax(0, 1fr) 290px; gap: 14px; padding: 14px 16px 18px; }
+    header { padding: 10px 16px; gap: 10px; }
+    .scope-row { grid-template-columns: 250px 1fr; gap: 14px; }
+    #scope { width: 250px; height: 250px; }
+    .verdict .cls { font-size: 28px; }
+    .ro .v { font-size: 18px; }
+  }
+  @media (max-width: 1180px) {
+    .scope-row { grid-template-columns: 1fr; justify-items: center; }
+    .readouts { width: 100%; }
+    .duo { grid-template-columns: 1fr; }
+    .brand .sub, .pill.model { display: none; }
+  }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <div class="stripe"></div>
-<div class="banner">DEMONSTRATION SYSTEM &nbsp;•&nbsp; SIMULATED RADAR DATA</div>
 
 <header>
   <svg class="logo" viewBox="0 0 100 100" aria-hidden="true">
@@ -171,7 +185,7 @@
   </div>
   <div class="grow"></div>
   <span class="pill"><span class="dot" id="statusdot"></span><span id="status">SYSTEM READY</span></span>
-  <span class="pill">AI MODEL <b id="modelname">—</b></span>
+  <span class="pill model">AI MODEL <b id="modelname">—</b></span>
   <span class="clock" id="clock">--:--:--<small>IST</small></span>
   <div class="user">
     <button class="pill" id="userbtn"><span id="role">—</span> <b id="uname">—</b> ▾</button>
@@ -202,7 +216,7 @@
           <span>Bird<small>flapping wings</small></span></button>
         <button class="target mystery" data-cls="mystery">
           <svg viewBox="0 0 44 30"><circle cx="22" cy="15" r="11"/><path d="M18 12 Q18 8 22 8 Q26 8 26 12 Q26 15 22 16 V18 M22 21 V22"/></svg>
-          <span>Mystery target<small>system picks, AI guesses</small></span></button>
+          <span>Mystery target<small>system picks, AI identifies</small></span></button>
       </div>
     </div>
 
@@ -289,7 +303,7 @@
 </main>
 
 <footer>
-  <span>ABHIJNA • DEMONSTRATOR • EVERY SCAN IS A NEW SIMULATED TARGET</span>
+  <span>ABHIJNA • AI RADAR TARGET RECOGNITION</span>
   <svg class="motif" viewBox="0 0 180 12" aria-hidden="true"><defs><pattern id="m" width="15" height="12" patternUnits="userSpaceOnUse">
     <path d="M0 6 L3.75 2 L7.5 6 L3.75 10 Z" fill="none" stroke="#c8b27a" stroke-width=".9"/><circle cx="11.25" cy="6" r="1.5" fill="#e0a23a"/></pattern></defs>
     <rect width="180" height="12" fill="url(#m)"/></svg>
@@ -323,7 +337,7 @@ setInterval(tick, 1000); tick();
 /* ---------- user / session ---------- */
 fetch("/api/info").then(r => r.status === 401 ? (location.href = "/") : r.json()).then(info => {
   if (!info) return;
-  $("modelname").textContent = info.model.replace("radar_", "").toUpperCase();
+  $("modelname").textContent = info.model;
   $("role").textContent = info.role; $("uname").textContent = info.name.toUpperCase();
   $("menuinfo").textContent = `Signed in as ${info.user}`;
 });
@@ -439,7 +453,7 @@ function renderDecision(r) {
       <div class="k">Identified as</div>
       <svg viewBox="0 0 44 30">${icon}</svg>
       <div class="cls">${unsure ? "NOT SURE" : NAMES[r.predicted].toUpperCase()}</div>
-      <div class="conf">${unsure ? "BEST GUESS " + NAMES[r.best_guess].toUpperCase() + " · " : "CONFIDENCE "}${Math.round(r.confidence * 100)}%</div>
+      <div class="conf">${unsure ? "MOST LIKELY " + NAMES[r.most_likely].toUpperCase() + " · " : "CONFIDENCE "}${Math.round(r.confidence * 100)}%</div>
       <span class="badge ${r.physics_changed ? "warn" : "ok"}">${r.physics_changed ? "⚠ PHYSICS CHECK CORRECTED THE AI" : "✔ PHYSICS CHECK PASSED"}</span>
     </div>
     <div id="truthbox">${truthHtml}</div>`;
@@ -453,7 +467,7 @@ function renderDecision(r) {
 function truthLine(r) {
   const correct = r.predicted === r.true_class;
   const cls = r.predicted === "unknown" ? "" : correct ? "y" : "x";
-  const txt = r.predicted === "unknown" ? "the system did not guess" : correct ? "✔ CORRECT" : "✖ WRONG";
+  const txt = r.predicted === "unknown" ? "no answer given (low confidence)" : correct ? "✔ CORRECT" : "✖ WRONG";
   return `<div class="truth ${cls}">Actual target: ${NAMES[r.true_class].toUpperCase()} — ${txt}</div>`;
 }
 function updateBlipLabel(r) { if (blip) blip.label = "TGT · " + (r.predicted === "unknown" ? "UNKNOWN" : NAMES[r.predicted].toUpperCase()); }

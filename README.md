@@ -54,8 +54,8 @@ pip install -r requirements.txt
 Re-create the data and models:
 ```
 python -m src.dataset.generate --per-class 1000                       # simulated dataset
-python -m src.ai.train --mode both --modality-dropout 0.4 --name radar_both_md
-python -m src.ai.evaluate --model outputs/models/radar_both_md.pt --physics
+python -m src.ai.train --mode both --modality-dropout 0.4 --name abhijna_v1     # dashboard model
+python -m src.ai.evaluate --model outputs/models/abhijna_v1.pt --physics
 ```
 
 ## Public dataset

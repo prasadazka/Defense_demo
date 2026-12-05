@@ -60,7 +60,7 @@
   .btn:disabled { opacity: .6; cursor: wait; }
   .error { min-height: 18px; margin-top: 10px; font: 600 12px var(--mono); color: var(--danger); text-align: center; letter-spacing: .05em; }
 
-  /* small demo-credentials dropdown */
+  /* small sample-accounts dropdown */
   details.demo { margin-top: 6px; border: 1px dashed var(--line-2); border-radius: 1px; font: 12px var(--mono); }
   details.demo summary { cursor: pointer; list-style: none; padding: 7px 10px; color: var(--muted); letter-spacing: .12em;
                          display: flex; justify-content: space-between; align-items: center; user-select: none; }
@@ -82,7 +82,6 @@
 </head>
 <body>
   <div class="stripe"></div>
-  <div class="banner">DEMONSTRATION SYSTEM &nbsp;•&nbsp; AUTHORISED ACCESS ONLY</div>
 
   <!-- background radar -->
   <svg class="bg-radar" viewBox="0 0 1000 1000" aria-hidden="true">
@@ -120,7 +119,7 @@
       <div class="error" id="err"></div>
 
       <details class="demo">
-        <summary>DEMO CREDENTIALS</summary>
+        <summary>SAMPLE ACCOUNTS</summary>
         <div class="acc" data-u="operator" data-p="Radar@123">
           <span class="role">OPERATOR</span><span class="use">click to fill</span>
           <span class="creds"><code>operator</code> / <code>Radar@123</code></span>
@@ -134,7 +133,7 @@
   </div>
 
   <footer>
-    <span>LOCAL SYSTEM • NO INTERNET CONNECTION</span>
+    <span>AUTHORISED ACCESS ONLY • LOCAL SYSTEM</span>
     <svg class="motif" viewBox="0 0 180 12" aria-hidden="true"><defs><pattern id="m" width="15" height="12" patternUnits="userSpaceOnUse">
       <path d="M0 6 L3.75 2 L7.5 6 L3.75 10 Z" fill="none" stroke="#c8b27a" stroke-width=".9"/><circle cx="11.25" cy="6" r="1.5" fill="#e0a23a"/></pattern></defs>
       <rect width="180" height="12" fill="url(#m)"/></svg>
