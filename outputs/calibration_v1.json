@@ -1,0 +1,90 @@
+{
+ "temperature": 0.8237399964567148,
+ "unsure_below": 0.7,
+ "sets": {
+  "fit set (val + calib)": {
+   "before": {
+    "n": 2200,
+    "accuracy": 0.9886363636363636,
+    "ece": 0.0065147474347930796,
+    "log_loss": 0.034446030672077604,
+    "wrong_total": 25,
+    "wrong_ge90": 2,
+    "wrong_answered": 16,
+    "not_sure": 30,
+    "correct_but_not_sure": 21,
+    "accuracy_when_answered": 0.992626728110599,
+    "mean_conf_when_wrong": 0.7398962538055832
+   },
+   "after": {
+    "n": 2200,
+    "accuracy": 0.9886363636363636,
+    "ece": 0.0043866613452062005,
+    "log_loss": 0.033439745447894194,
+    "wrong_total": 25,
+    "wrong_ge90": 3,
+    "wrong_answered": 18,
+    "not_sure": 24,
+    "correct_but_not_sure": 17,
+    "accuracy_when_answered": 0.9917279411764706,
+    "mean_conf_when_wrong": 0.773379140388481
+   }
+  },
+  "test split (all SNR)": {
+   "before": {
+    "n": 600,
+    "accuracy": 0.9933333333333333,
+    "ece": 0.009750509089817828,
+    "log_loss": 0.013513934693009653,
+    "wrong_total": 4,
+    "wrong_ge90": 0,
+    "wrong_answered": 0,
+    "not_sure": 5,
+    "correct_but_not_sure": 1,
+    "accuracy_when_answered": 1.0,
+    "mean_conf_when_wrong": 0.5501968234176903
+   },
+   "after": {
+    "n": 600,
+    "accuracy": 0.9933333333333333,
+    "ece": 0.008791925378702312,
+    "log_loss": 0.011104802672451636,
+    "wrong_total": 4,
+    "wrong_ge90": 0,
+    "wrong_answered": 0,
+    "not_sure": 5,
+    "correct_but_not_sure": 1,
+    "accuracy_when_answered": 1.0,
+    "mean_conf_when_wrong": 0.5613247910794221
+   }
+  },
+  "test_lowsnr (-5..0 dB)": {
+   "before": {
+    "n": 2000,
+    "accuracy": 0.97,
+    "ece": 0.005647507734343086,
+    "log_loss": 0.07203169231238081,
+    "wrong_total": 60,
+    "wrong_ge90": 10,
+    "wrong_answered": 33,
+    "not_sure": 66,
+    "correct_but_not_sure": 39,
+    "accuracy_when_answered": 0.9829369183040331,
+    "mean_conf_when_wrong": 0.7226678778130621
+   },
+   "after": {
+    "n": 2000,
+    "accuracy": 0.97,
+    "ece": 0.0058663577572948345,
+    "log_loss": 0.07172769206705543,
+    "wrong_total": 60,
+    "wrong_ge90": 14,
+    "wrong_answered": 35,
+    "not_sure": 58,
+    "correct_but_not_sure": 33,
+    "accuracy_when_answered": 0.981977342945417,
+    "mean_conf_when_wrong": 0.7516013374803436
+   }
+  }
+ }
+}

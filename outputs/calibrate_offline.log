@@ -1,0 +1,43 @@
+fit set: 600 validation + 1600 new low-signal samples (SNR -5.0..5.0 dB)
+fitted temperature T = 0.82  (log-loss 0.0344 at T=1 -> 0.0334)
+
+== fit set (val + calib)
+   n                             2200  ->        2200
+   accuracy                     0.989  ->       0.989
+   ece                          0.007  ->       0.004
+   log_loss                     0.034  ->       0.033
+   wrong_total                     25  ->          25
+   wrong_ge90                       2  ->           3
+   wrong_answered                  16  ->          18
+   not_sure                        30  ->          24
+   correct_but_not_sure            21  ->          17
+   accuracy_when_answered       0.993  ->       0.992
+   mean_conf_when_wrong         0.740  ->       0.773
+
+== test split (all SNR)
+   n                              600  ->         600
+   accuracy                     0.993  ->       0.993
+   ece                          0.010  ->       0.009
+   log_loss                     0.014  ->       0.011
+   wrong_total                      4  ->           4
+   wrong_ge90                       0  ->           0
+   wrong_answered                   0  ->           0
+   not_sure                         5  ->           5
+   correct_but_not_sure             1  ->           1
+   accuracy_when_answered       1.000  ->       1.000
+   mean_conf_when_wrong         0.550  ->       0.561
+
+== test_lowsnr (-5..0 dB)
+   n                             2000  ->        2000
+   accuracy                     0.970  ->       0.970
+   ece                          0.006  ->       0.006
+   log_loss                     0.072  ->       0.072
+   wrong_total                     60  ->          60
+   wrong_ge90                      10  ->          14
+   wrong_answered                  33  ->          35
+   not_sure                        66  ->          58
+   correct_but_not_sure            39  ->          33
+   accuracy_when_answered       0.983  ->       0.982
+   mean_conf_when_wrong         0.723  ->       0.752
+
+saved outputs\calibration_v1.json

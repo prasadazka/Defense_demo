@@ -1,0 +1,32 @@
+Generating 400 samples x 4 classes = 1600 samples, 64 chunks, 4 workers
+  3/64 chunks done  (   47 s elapsed, ~  952 s left)
+  6/64 chunks done  (   95 s elapsed, ~  921 s left)
+  9/64 chunks done  (  144 s elapsed, ~  882 s left)
+  12/64 chunks done  (  152 s elapsed, ~  657 s left)
+  15/64 chunks done  (  188 s elapsed, ~  614 s left)
+  18/64 chunks done  (  227 s elapsed, ~  581 s left)
+  21/64 chunks done  (  267 s elapsed, ~  547 s left)
+  24/64 chunks done  (  278 s elapsed, ~  463 s left)
+  27/64 chunks done  (  308 s elapsed, ~  422 s left)
+  30/64 chunks done  (  344 s elapsed, ~  389 s left)
+  33/64 chunks done  (  384 s elapsed, ~  361 s left)
+  36/64 chunks done  (  398 s elapsed, ~  309 s left)
+  39/64 chunks done  (  429 s elapsed, ~  275 s left)
+  42/64 chunks done  (  466 s elapsed, ~  244 s left)
+  45/64 chunks done  (  504 s elapsed, ~  213 s left)
+  48/64 chunks done  (  517 s elapsed, ~  172 s left)
+  51/64 chunks done  (  561 s elapsed, ~  143 s left)
+  54/64 chunks done  (  610 s elapsed, ~  113 s left)
+  57/64 chunks done  (  660 s elapsed, ~   81 s left)
+  60/64 chunks done  (  672 s elapsed, ~   45 s left)
+  63/64 chunks done  (  711 s elapsed, ~   11 s left)
+  64/64 chunks done  (  717 s elapsed, ~    0 s left)
+
+Saved 1600 images (1600, 128, 128) to E:\AZKASHINE\Radar_Project\data\processed\calib_lowsnr.h5  (22.8 MB)
+Total time: 719 s
+
+class        samples  attempts  missed  miss rate
+fighter          400       400       0      0.0%
+helicopter       400       413      13      3.1%
+drone            400       400       0      0.0%
+bird             400       503     103     20.5%

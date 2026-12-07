@@ -32,7 +32,8 @@ def main() -> None:
     clutter = lambda: float(next(seeds) % 11)                     # slider 0..10, mixed
 
     reported = sum(engine.scan(EMPTY, -5.0, clutter(), seed=int(next(seeds)))["detected"] for _ in range(args.empty))
-    print(f"EMPTY scene: target reported in {reported}/{args.empty} scans ({reported / args.empty:.1%})\n", flush=True)
+    if args.empty:
+        print(f"EMPTY scene: target reported in {reported}/{args.empty} scans ({reported / args.empty:.1%})\n", flush=True)
 
     print(f"{'type':<11}{'signal':>7} {'missed':>7} {'false lock':>11} {'not sure':>9} {'correct':>8} "
           f"{'wrong':>6} {'wrong>=90%':>11}   accuracy*", flush=True)
