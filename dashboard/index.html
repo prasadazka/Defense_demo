@@ -173,6 +173,15 @@
   table.rep th.ai .tag { display: block; font: 700 8.5px var(--mono); letter-spacing: .1em; margin-bottom: 2px; }
   table.rep tr td.ai { font-weight: 700; color: var(--accent); background: #e0a23a14; }
   table.rep tr td.ai.hid { font-weight: 400; color: #7f7b66; }
+  /* column guide: one short card per table column */
+  .colguide { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 6px; margin: 0 0 10px; }
+  .colguide.off { display: none; }
+  .colguide .c { border: 1px solid var(--line); background: #1b2014; padding: 6px 8px; font: 11.5px/1.4 "Segoe UI", sans-serif; color: var(--muted); }
+  .colguide .c b { display: block; color: var(--title); font: 600 11px var(--head); letter-spacing: .06em; text-transform: uppercase; margin-bottom: 2px; }
+  .colguide .c.ai { border-color: var(--accent-d); background: #e0a23a10; }
+  .colguide .src { float: right; font: 600 8.5px var(--mono); letter-spacing: .08em; padding: 1px 4px; border: 1px solid var(--line-2); color: var(--detail); }
+  .colguide .src.m { color: var(--ok); border-color: #5d7f3c; } .colguide .src.a { color: var(--accent); border-color: var(--accent-d); }
+  table.rep th[title] { cursor: help; }
   .rep-note .aikey { color: var(--accent); font-weight: 700; background: #e0a23a14; border-top: 2px solid var(--accent); padding: 0 4px; }
   .history li.pend { opacity: .8; }
   table.rep td.nd { color: var(--accent); text-align: center; letter-spacing: .14em; }
@@ -337,17 +346,14 @@
 
 <section class="report-wrap">
   <div class="panel">
-    <h2><span class="n">10</span>Detection report<span class="right"><button class="csvbtn" id="csv">⇩ Export CSV</button></span></h2>
-    <div class="rep-note">How each answer was reached. <b>Measured from the radar signal</b> of that scan: range (detected cell),
-      radial velocity, detection strength, looks, Doppler spread and blade flash. <b>From the simulated tracker</b>: track speed and echo size.
-      <b>Scenario settings</b> (not measured): azimuth, elevation and the signal / clutter sliders.
-      Radial velocity: <b>−</b> = approaching. The Doppler reading folds above ±225 m/s; <b>↻</b> = unfolded with the range rate and the track speed.
-      <i>not seen</i> = no steady body line (the body is slower than about 4.5 m/s and hidden in the clutter notch, or too weak), so no value is given.
-      <span class="warnmark">⚠</span> = radial larger than the track speed allows (track speed + 3× its error).
-      Doppler spread is what this 0.2 s look saw: a blade may not flash in it, so it is a lower bound on blade-tip speed.
-      Blade flash = the fastest clearly repeating flash: a helicopter's main <b>or</b> tail rotor, or drone propellers.<br>
-      <span class="aikey">AI INPUT</span> = what the AI uses for its answer: <b>track speed</b> and <b>echo size</b> from this table, plus the <b>fingerprint</b> picture (panel 06).
-      Track speed is also used by the physics check. The other columns are shown for checking only; the AI does not use them.</div>
+    <h2><span class="n">10</span>Detection report<span class="right"><button class="csvbtn" id="guidebtn" aria-expanded="true">ⓘ Column guide</button> <button class="csvbtn" id="csv">⇩ Export CSV</button></span></h2>
+    <div class="colguide" id="colguide"></div>
+    <div class="rep-note"><b>Symbols:</b> <b>−</b> radial = coming closer, <b>+</b> = going away.
+      <b>↻</b> = fast target: the radial reading was unfolded using the range rate and the track speed.
+      <span class="warnmark">⚠</span> = radial larger than the track speed allows.
+      <i>not seen</i> = the body echo was too slow or too weak to read. <i>hidden</i> = mystery scan, shown after Reveal.
+      <span class="aikey">AI INPUT</span> = what the AI uses: <b>track speed</b>, <b>echo size</b> and the <b>fingerprint</b> picture (panel 06).
+      The other columns are for checking only.</div>
     <div class="tablewrap"><table class="rep">
       <thead><tr>
         <th>#</th><th class="l">Time<small>IST</small></th><th>Azimuth<small>deg</small></th><th>Elevation<small>deg</small></th>
@@ -640,6 +646,32 @@ function renderReport() {
 }
 let reportId = 0;
 function addReport(r) { if (!r.report) return; reports.unshift({ id: ++reportId, r, hidden }); renderReport(); renderHistory(); }
+// Column guide: plain-language meaning of each report column, in the table's order (also the header tooltips)
+const COL_GUIDE = [
+  ["#", "", "Scan number. Newest is on top."],
+  ["Time", "", "When the scan was done (India time)."],
+  ["Azimuth", "SETTING", "Compass direction of the target: 0° = north, 90° = east."],
+  ["Elevation", "SETTING", "How high the target is above the horizon, in degrees."],
+  ["Range", "MEASURED", "Distance from the radar to the target."],
+  ["Radial velocity", "MEASURED", "Speed straight towards (−) or away from (+) the radar."],
+  ["Track speed", "TRACKER", "Full speed of the target, from the tracker.", true],
+  ["Echo size", "TRACKER", "How big the target looks to the radar: a jet is large, a bird is tiny.", true],
+  ["Signal set", "SETTING", "Echo strength chosen with the slider. Low = weak signal, harder test."],
+  ["Detection", "MEASURED", "How far the echo stands above the background. 18 dB or more = accepted as a real target."],
+  ["Looks", "MEASURED", "How many 0.2 s looks were needed to confirm the target (at most 4)."],
+  ["Doppler spread", "MEASURED", "Range of speeds of the moving parts (blades, wings). Wide = fast blades."],
+  ["Blade flash", "MEASURED", "How many times per second a blade flashes. — = no repeating flash."],
+  ["AI answer", "AI", "What the AI thinks the target is. NOT SURE when it is less than 70% sure."],
+  ["Confidence", "AI", "How sure the AI is about its answer."],
+  ["Physics", "AI", "PASSED = the answer fits the speed. CORRECTED = the speed ruled out the AI's first choice."],
+  ["Actual", "TRUTH", "The real target (known in the simulation) and whether the AI was right."],
+];
+$("colguide").innerHTML = COL_GUIDE.map(([n, src, t, ai]) => `<div class="c${ai ? " ai" : ""}">` +
+  (src ? `<span class="src${src === "MEASURED" ? " m" : src === "AI" ? " a" : ""}">${ai ? "AI INPUT · " : ""}${src}</span>` : "") +
+  `<b>${n}</b>${t}</div>`).join("");
+document.querySelectorAll("table.rep thead th").forEach((th, i) => { if (COL_GUIDE[i]) th.title = COL_GUIDE[i][2]; });
+$("guidebtn").onclick = () => { const off = $("colguide").classList.toggle("off"); $("guidebtn").setAttribute("aria-expanded", String(!off)); };
+
 $("csv").onclick = () => {
   if (!reports.length) return;
   const cols = [["scan", "id"], ["date_ist", "date"], ["time_ist", "time"], ["data", "data"], ["mystery", "mystery"],
