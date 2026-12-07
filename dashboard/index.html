@@ -167,6 +167,13 @@
   table.rep td.hid { color: #7f7b66; font-style: italic; }
   .warnmark { color: var(--accent); }
   table.rep td.ns { color: #7f7b66; font-style: italic; }
+  /* columns the AI uses for its answer */
+  table.rep th.ai { color: var(--accent); background: #2a2414; box-shadow: inset 0 3px 0 var(--accent); }
+  table.rep th.ai small { color: var(--accent); opacity: .8; }
+  table.rep th.ai .tag { display: block; font: 700 8.5px var(--mono); letter-spacing: .1em; margin-bottom: 2px; }
+  table.rep tr td.ai { font-weight: 700; color: var(--accent); background: #e0a23a14; }
+  table.rep tr td.ai.hid { font-weight: 400; color: #7f7b66; }
+  .rep-note .aikey { color: var(--accent); font-weight: 700; background: #e0a23a14; border-top: 2px solid var(--accent); padding: 0 4px; }
   .history li.pend { opacity: .8; }
   table.rep td.nd { color: var(--accent); text-align: center; letter-spacing: .14em; }
   table.rep td .y { color: var(--ok); } table.rep td .x { color: var(--danger); } table.rep td .q { color: var(--accent); }
@@ -338,12 +345,14 @@
       <i>not seen</i> = no steady body line (the body is slower than about 4.5 m/s and hidden in the clutter notch, or too weak), so no value is given.
       <span class="warnmark">⚠</span> = radial larger than the track speed allows (track speed + 3× its error).
       Doppler spread is what this 0.2 s look saw: a blade may not flash in it, so it is a lower bound on blade-tip speed.
-      Blade flash = the fastest clearly repeating flash: a helicopter's main <b>or</b> tail rotor, or drone propellers.</div>
+      Blade flash = the fastest clearly repeating flash: a helicopter's main <b>or</b> tail rotor, or drone propellers.<br>
+      <span class="aikey">AI INPUT</span> = what the AI uses for its answer: <b>track speed</b> and <b>echo size</b> from this table, plus the <b>fingerprint</b> picture (panel 06).
+      Track speed is also used by the physics check. The other columns are shown for checking only; the AI does not use them.</div>
     <div class="tablewrap"><table class="rep">
       <thead><tr>
         <th>#</th><th class="l">Time<small>IST</small></th><th>Azimuth<small>deg</small></th><th>Elevation<small>deg</small></th>
-        <th>Range<small>km</small></th><th>Radial velocity<small>m/s</small></th><th>Track speed<small>m/s · km/h</small></th>
-        <th>Echo size<small>dBsm · m²</small></th><th>Signal set<small>scenario, SNR dB</small></th><th>Detection<small>dB above bg</small></th>
+        <th>Range<small>km</small></th><th>Radial velocity<small>m/s</small></th><th class="ai"><span class="tag">AI INPUT</span>Track speed<small>m/s · km/h</small></th>
+        <th class="ai"><span class="tag">AI INPUT</span>Echo size<small>dBsm · m²</small></th><th>Signal set<small>scenario, SNR dB</small></th><th>Detection<small>dB above bg</small></th>
         <th>Looks</th><th>Doppler spread<small>m/s, this look</small></th><th>Blade flash<small>Hz, fastest</small></th>
         <th class="l">AI answer</th><th>Confidence</th><th class="l">Physics</th><th class="l">Actual</th>
       </tr></thead>
@@ -624,7 +633,7 @@ function renderReport() {
     return `<tr>${td(f.id)}${td(f.time, "l")}${td(f.az.toFixed(0))}${td(f.el)}${td(f.range)}` +
       `${f.radial === "not seen" ? td("not seen", "ns") : td((f.radialWarn && f.radial !== "hidden" ? '<span class="warnmark">⚠</span> ' : "") +
          (f.radialStatus === "unfolded" ? '<span title="unfolded with the range rate and track speed">↻</span> ' : "") + f.radial)}` +
-      `${td(f.speed === "hidden" ? "hidden" : f.speed + " · " + f.kmh)}${td(f.dbsm === "hidden" ? "hidden" : f.dbsm + " · " + f.m2)}` +
+      `${td(f.speed === "hidden" ? "hidden" : f.speed + " · " + f.kmh, "ai")}${td(f.dbsm === "hidden" ? "hidden" : f.dbsm + " · " + f.m2, "ai")}` +
       `${td((f.snr > 0 ? "+" : "") + f.snr)}${td(f.contrast.toFixed(1))}${td(f.looks)}${td(f.spread)}${td(f.flash)}` +
       `${td(f.answer, "l")}${td(f.conf)}${td(f.physics, "l")}<td class="l${f.actual === "hidden" ? " hid" : ""}">${mark}${f.actual}</td></tr>`;
   }).join("");
