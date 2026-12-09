@@ -67,6 +67,10 @@ APP_VERSION = "0.4"
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 HERE = Path(__file__).resolve().parent
 DEFAULT_MODEL = PROJECT_ROOT / "outputs" / "models" / "abhijna_v1.pt"     # = radar_both_md (both + modality dropout)
+EXTRA_PAGES = {                                   # static pages linked from the header (login required)
+    "/slides": PROJECT_ROOT / "docs" / "ABHIJNA_end_to_end.html",   # end-to-end overview deck
+    "/samples": HERE / "samples.html",                              # built by scripts/build_samples_page.py
+}
 UNSURE_BELOW = 0.70          # below this confidence the dashboard answers "NOT SURE"
 MAX_ATTEMPTS = 4             # the radar gets a few looks at the SAME target before reporting "no detection"
 DETECT_NOTCH_HZ = 300.0      # same notch as processing.process: ignore clutter residue near 0 Hz
@@ -282,6 +286,11 @@ def make_handler(engine: Engine):
             if self.path in ("/", "/index.html", "/login"):
                 page = "index.html" if user else "login.html"     # not logged in -> login page
                 self._send(200, (HERE / page).read_bytes(), "text/html; charset=utf-8")
+            elif self.path in EXTRA_PAGES:                          # slides and sample data (open in a new tab)
+                page = EXTRA_PAGES[self.path] if user else HERE / "login.html"
+                if not page.exists():
+                    return self._send(404, b"page not available (see README)", "text/plain")
+                self._send(200, page.read_bytes(), "text/html; charset=utf-8")
             elif self.path == "/api/info":
                 if not user:
                     return self._json(401, {"error": "login required"})

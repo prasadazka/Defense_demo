@@ -32,6 +32,8 @@
   .pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 1px;
           font: 600 10.5px var(--mono); letter-spacing: .14em; color: var(--muted); background: var(--panel); }
   .pill b { color: var(--title); font-weight: 600; }
+  a.pill.link { text-decoration: none; color: var(--accent); border-color: var(--accent-d); cursor: pointer; }
+  a.pill.link:hover { background: #e0a23a1c; color: var(--title); }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 6px var(--ok); }
   .dot.busy { background: var(--accent); box-shadow: 0 0 8px var(--accent); animation: blink .5s infinite; }
   @keyframes blink { 50% { opacity: .3; } }
@@ -226,6 +228,8 @@
   </div>
   <div class="grow"></div>
   <span class="pill"><span class="dot" id="statusdot"></span><span id="status">SYSTEM READY</span></span>
+  <a class="pill link" href="/slides" target="_blank" rel="noopener" title="End-to-end overview slides (opens in a new tab)">▤ SLIDES</a>
+  <a class="pill link" href="/samples" target="_blank" rel="noopener" title="Example rows of simulated and real data (opens in a new tab)">▦ SAMPLE DATA</a>
   <span class="pill model">AI MODEL <b id="modelname">—</b></span>
   <span class="clock" id="clock">--:--:--<small>IST</small></span>
   <div class="user">
